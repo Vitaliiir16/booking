@@ -1,0 +1,239 @@
+@startuml class-diagram
+title Booking - Class Diagram (design)
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+package "Catalog" {
+  class SportsCenter {
+    id: uuid
+    name: string
+    address: string
+    active: boolean
+  }
+  class Hall {
+    id: uuid
+    name: string
+    sport: Sport
+    active: boolean
+  }
+  class Trainer {
+    id: uuid
+    name: string
+    bio: string
+    sports: Sport[]
+    active: boolean
+  }
+  class Section {
+    id: uuid
+    name: string
+    description: string
+    sport: Sport
+    level: Level
+    ageCategory: AgeCategory
+    active: boolean
+    publishedAt: Date?
+  }
+  class ScheduleSlot {
+    id: uuid
+    startsAt: Date
+    endsAt: Date
+    capacity: int
+    priceMinor: int
+    active: boolean
+    isHallRental(): boolean
+  }
+}
+
+package "Users" {
+  class User {
+    id: uuid
+    email: string
+    passwordHash: string
+    role: Role
+    name: string
+    phone: string?
+    preferredSports: Sport[]
+    loyaltyTier: LoyaltyTier
+  }
+}
+
+package "Bookings" {
+  class Booking {
+    id: uuid
+    status: BookingStatus
+    cancelReason: CancelReason?
+    priceMinor: int?
+    funding: Funding?
+    pointsAwarded: int?
+    confirmedAt: Date?
+    confirm(price, funding, points)
+    cancel()
+    expire()
+  }
+  interface BookingState {
+    confirm(booking, ...)
+    cancel(booking)
+    expire(booking)
+  }
+  class PendingState
+  class ConfirmedState
+  class CancelledState
+  class BookingsService {
+    create(userId, slotId)
+    cancel(userId, bookingId)
+    expireStarted()
+  }
+  class CheckoutFacade {
+    quote(userId, bookingId): Quote
+    checkout(userId, bookingId, request): CheckoutResult
+  }
+}
+
+package "Payments" {
+  class Payment {
+    id: uuid
+    amountMinor: int
+    currency: string
+    status: PaymentStatus
+    providerRef: string
+  }
+  interface PaymentGateway {
+    charge(request: PaymentRequest): PaymentResult
+  }
+  class DemoPaymentAdapter
+  class DemoPaymentProcessor {
+    submitTransaction(amountCents, outcome): ProcessorResponse
+  }
+}
+
+package "Memberships" {
+  class MembershipPlan {
+    id: uuid
+    name: string
+    type: PlanType
+    priceMinor: int
+    validDays: int
+    visitLimit: int?
+    active: boolean
+  }
+  class Membership {
+    id: uuid
+    companyName: string?
+    startsAt: Date
+    expiresAt: Date
+    remainingVisits: int?
+    status: MembershipStatus
+    pricePaidMinor: int
+    useVisit()
+  }
+  class MembershipsService {
+    purchase(userId, planId, ...)
+    findUsable(userId, at): Membership?
+    cancel(userId, id)
+  }
+}
+
+package "Loyalty" {
+  interface PricingStrategy {
+    price(slot, section): int
+    bonusPoints(): int
+  }
+  class StandardPricing
+  class PremiumPricing
+  class CorporatePricing
+  class PricingService {
+    strategyFor(tier): PricingStrategy
+  }
+  class LoyaltyEntry {
+    id: uuid
+    points: int
+    tier: LoyaltyTier
+  }
+}
+
+package "Promotions" {
+  class Promotion {
+    id: uuid
+    title: string
+    description: string
+    sport: Sport?
+    startsAt: Date
+    endsAt: Date
+    active: boolean
+    publishedAt: Date?
+  }
+  class PromotionsService {
+    publish(id)
+    offersFor(userId): Offer[]
+  }
+}
+
+package "Notifications" {
+  class DomainEventPublisher {
+    subscribe(type, subscriber)
+    publish(event, manager)
+  }
+  interface DomainEventSubscriber {
+    handle(event, manager)
+  }
+  class NotificationSubscriber
+  class ReminderJob {
+    run()
+  }
+  class Notification {
+    id: uuid
+    type: NotificationType
+    title: string
+    message: string
+    eventKey: string
+    readAt: Date?
+  }
+}
+
+SportsCenter "1" *-- "0..*" Hall
+Hall "1" -- "0..*" Section
+Trainer "1" -- "0..*" Section
+Hall "1" -- "0..*" ScheduleSlot
+Section "0..1" -- "0..*" ScheduleSlot
+
+User "1" -- "0..*" Booking
+ScheduleSlot "1" -- "0..*" Booking
+Booking "1" o-- "1" BookingState : current
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CancelledState
+Booking "0..*" -- "0..1" Membership : funded by
+Booking "1" -- "0..*" Payment
+
+User "1" -- "0..*" Membership
+MembershipPlan "1" -- "0..*" Membership
+Membership "1" -- "0..*" Payment
+
+User "1" -- "0..*" LoyaltyEntry
+Booking "1" -- "0..1" LoyaltyEntry
+User "1" -- "0..*" Notification
+
+PaymentGateway <|.. DemoPaymentAdapter
+DemoPaymentAdapter --> DemoPaymentProcessor : adapts
+
+PricingStrategy <|.. StandardPricing
+PricingStrategy <|.. PremiumPricing
+PricingStrategy <|.. CorporatePricing
+PricingService --> PricingStrategy
+
+DomainEventSubscriber <|.. NotificationSubscriber
+DomainEventPublisher o-- "0..*" DomainEventSubscriber
+NotificationSubscriber ..> Notification : creates
+ReminderJob --> DomainEventPublisher
+ReminderJob --> BookingsService
+
+CheckoutFacade --> PricingService
+CheckoutFacade --> MembershipsService
+CheckoutFacade --> PaymentGateway
+CheckoutFacade --> Booking
+CheckoutFacade --> DomainEventPublisher
+MembershipsService --> PaymentGateway
+PromotionsService --> Promotion
+PromotionsService --> DomainEventPublisher
+@enduml

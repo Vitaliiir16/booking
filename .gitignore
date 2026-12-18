@@ -1,0 +1,46 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+
+# Local configuration
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Local development workspace
+/.work/
+/.claude/
+/.agents/
+/.codex/
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/START_HERE.md
+/skills-lock.json
+/.mcp.json
+/.local-tests/
+/test-results/
+/playwright-report/
+**/test/
+**/tests/
+**/__tests__/
+**/*.spec.ts
+**/*.spec.tsx
+**/*.spec.js
+**/*.spec.jsx
+**/*.test.ts
+**/*.test.tsx
+**/*.test.js
+**/*.test.jsx
+**/playwright.config.*
+**/jest.config.*
+**/vitest.config.*

@@ -1,0 +1,30 @@
+@startuml architecture
+title Booking - Architecture
+skinparam componentStyle rectangle
+
+actor "Guest / Customer / Admin" as UserActor
+
+node "Docker Compose" {
+  node "frontend (nginx)" {
+    component "React SPA" as SPA
+    component "Reverse proxy /api" as Proxy
+  }
+  node "backend (NestJS)" {
+    component "Controllers\n(DTO validation, guards)" as Controllers
+    component "Services and CheckoutFacade" as Services
+    component "Domain\n(states, strategies, events, adapter)" as Domain
+    component "TypeORM repositories" as Repos
+    component "ReminderJob (scheduler)" as Job
+  }
+  database "db (PostgreSQL)" as DB
+}
+
+UserActor --> SPA : HTTP, browser
+SPA --> Proxy : REST JSON
+Proxy --> Controllers : /api
+Controllers --> Services
+Services --> Domain
+Services --> Repos
+Job --> Services
+Repos --> DB : SQL, migrations
+@enduml
