@@ -64,7 +64,7 @@ o Повідомлення про нарахування бонусів.
 
 Booking is a web application for a network of sports centres. Visitors browse halls, sections and trainers and filter them by sport, level and age category. Customers book a whole hall or a place in a section, confirm the booking with a simulated payment or a pass, manage their profile and passes, collect loyalty points and receive in-app notifications. Administrators manage centres, halls, trainers, sections, the schedule, pass plans, promotions and customer loyalty cards.
 
-Status: under development. The design is complete; the application is being implemented module by module, and this README is updated as features are finished.
+Status: under development. The foundation (Docker Compose stack, database migrations, API health checks, Swagger and the web shell) is in place. Features are added module by module, and this README is updated as they are finished.
 
 ## Technologies
 
@@ -75,7 +75,17 @@ Status: under development. The design is complete; the application is being impl
 
 ## Run locally
 
-The application is not runnable yet. Docker Compose instructions will be added together with the first runnable version.
+Requirements: Docker with Docker Compose.
+
+```
+docker compose up --build
+```
+
+- Web application: http://localhost:3000
+- API documentation (Swagger): http://localhost:3000/api/docs
+- Health checks: `/api/health` and `/api/ready`
+
+Database migrations are applied automatically when the backend starts, and PostgreSQL data is kept in the `pgdata` Docker volume. Optional settings can be overridden by copying `.env.example` to `.env`; the defaults work without it. If port 3000 is already in use on your machine, set `WEB_PORT` (for example `WEB_PORT=3100`) in `.env` or in the shell, and open the application and API documentation on that port instead.
 
 Payments in this project are simulated. No real payment provider is used and no card data is collected.
 
