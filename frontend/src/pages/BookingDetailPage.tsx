@@ -50,12 +50,20 @@ function BookingDetails({ booking }: { booking: Booking }) {
             <dd>{slot.trainerName}</dd>
           </>
         )}
-        <dt>Price</dt>
+        <dt>{booking.status === 'CONFIRMED' ? 'Price' : 'Slot price'}</dt>
         <dd>{formatPrice(slot.priceMinor)}</dd>
         {booking.funding && (
           <>
             <dt>Paid with</dt>
             <dd>{fundingText(booking)}</dd>
+          </>
+        )}
+        {booking.status === 'CONFIRMED' && booking.pointsAwarded !== null && (
+          <>
+            <dt>Bonus points</dt>
+            <dd>
+              +{booking.pointsAwarded} · <Link to="/loyalty">Loyalty</Link>
+            </dd>
           </>
         )}
         <dt>Created</dt>

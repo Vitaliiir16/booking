@@ -437,3 +437,23 @@ summary {
   display: grid;
   gap: 0.375rem;
 }
+
+.inline-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.inline-controls select {
+  width: auto;
+}
+
+@media (max-width: 36rem) {
+  .inline-controls {
+    width: 100%;
+  }
+
+  .inline-controls select {
+    flex: 1;
+  }
+}

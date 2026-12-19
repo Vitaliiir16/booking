@@ -43,7 +43,7 @@ Admin endpoints (`/api/admin/*`) live in the module that owns the entity and reu
 How they work together during checkout:
 1. The controller calls `CheckoutFacade.checkout()`.
 2. The facade locks the customer, slot and booking rows in one transaction and repeats the availability checks.
-3. `PricingService` picks the `PricingStrategy` for the customer's tier and returns the price and bonus points.
+3. `PricingService` picks the `PricingStrategy` for the customer's tier and returns the price and bonus points. If the request carries `expectedPriceMinor` and the price is different, checkout stops with 409 before any pass visit or payment.
 4. The booking is funded for free, with a pass, or through `PaymentGateway`, implemented by `DemoPaymentAdapter` over `DemoPaymentProcessor`.
 5. `Booking.confirm()` delegates to its current `BookingState`; only the pending state allows confirmation.
 6. The loyalty entry is saved, then `DomainEventPublisher` publishes `BookingConfirmed` and `BonusAwarded`; the notification subscriber stores in-app notifications in the same transaction.
@@ -56,7 +56,7 @@ How they work together during checkout:
 
 ## Consistency rules
 - Checkout locks rows in a fixed order (user, slot, booking) to prevent overbooking, double use of a pass and overlapping bookings.
-- PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer.
+- PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer. Creating or re-activating a slot first takes advisory transaction locks on its hall and trainer (sorted order), so two overlapping inserts queue instead of deadlocking.
 - Unique keys prevent duplicates: one active booking per customer and slot, one loyalty entry per booking, one notification per customer and event.
 - Money is stored as integer kopiykas; times as `timestamptz` in UTC.
 

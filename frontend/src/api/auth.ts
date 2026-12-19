@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Sport } from '../lib/sports';
 import { ApiError, apiGet, apiPatch, apiPost, apiPutFile } from './client';
+import type { LoyaltyTier } from './loyalty';
 
 export interface UserProfile {
   id: string;
@@ -8,7 +9,7 @@ export interface UserProfile {
   name: string;
   phone: string | null;
   role: 'CUSTOMER' | 'ADMIN';
-  loyaltyTier: 'STANDARD' | 'PREMIUM' | 'CORPORATE';
+  loyaltyTier: LoyaltyTier;
   preferredSports: Sport[];
   hasAvatar: boolean;
 }

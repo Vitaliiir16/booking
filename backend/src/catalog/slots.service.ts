@@ -14,6 +14,7 @@ import {
   type SlotQueryDto,
 } from './dto/catalog-queries.dto.js';
 import { Hall } from './hall.entity.js';
+import { lockSlotOwners } from './lock-slot-owners.js';
 import { ScheduleSlot } from './schedule-slot.entity.js';
 import { Section } from './section.entity.js';
 import { kyivDayClause } from './slot-day.js';
@@ -97,17 +98,20 @@ export class SlotsService {
     }
 
     try {
-      const saved = await this.slots.save(
-        this.slots.create({
-          hallId: hall.id,
-          sectionId: dto.sectionId ?? null,
-          trainerId,
-          startsAt,
-          endsAt,
-          capacity: dto.capacity,
-          priceMinor: dto.priceMinor,
-        }),
-      );
+      const saved = await this.slots.manager.transaction(async (manager) => {
+        await lockSlotOwners(manager, hall.id, trainerId);
+        return manager.save(
+          manager.create(ScheduleSlot, {
+            hallId: hall.id,
+            sectionId: dto.sectionId ?? null,
+            trainerId,
+            startsAt,
+            endsAt,
+            capacity: dto.capacity,
+            priceMinor: dto.priceMinor,
+          }),
+        );
+      });
       return await this.getOne(saved.id);
     } catch (error) {
       return rethrowCatalogConflict(error, 'This slot already exists');
@@ -122,6 +126,9 @@ export class SlotsService {
     try {
       if (Object.keys(changes).length > 0)
         await this.slots.manager.transaction(async (manager) => {
+          // Activating puts the slot back into the overlap constraints.
+          if (dto.active === true)
+            await lockSlotOwners(manager, slot.hallId, slot.trainerId);
           // Capacity may not drop below the confirmed places, and a slot with
           // confirmed bookings stays active: both checks lock the slot row first.
           if (dto.active === false)

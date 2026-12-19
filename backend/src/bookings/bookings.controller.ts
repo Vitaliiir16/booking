@@ -27,6 +27,7 @@ import { MyBookingsQueryDto } from './dto/booking-queries.dto.js';
 import { BookingDto } from './dto/booking-responses.dto.js';
 import { CheckoutDto, CheckoutResultDto } from './dto/checkout.dto.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
+import { QuoteDto } from './dto/quote.dto.js';
 
 /** Every route needs a signed-in user and only ever touches that user's bookings. */
 @ApiTags('bookings')
@@ -85,6 +86,22 @@ export class BookingsController {
   }
 
   @Can.Anyone()
+  @Get(':id/quote')
+  @ApiOkResponse({
+    type: QuoteDto,
+    description:
+      'Price and points of a pending booking for the signed-in customer card; checkout calculates again',
+  })
+  @ApiNotFoundResponse({ description: 'No such booking of this user' })
+  @ApiConflictResponse({ description: 'The booking is not PENDING' })
+  quote(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<QuoteDto> {
+    return this.checkoutFacade.quote(userId, id);
+  }
+
+  @Can.Anyone()
   @Post(':id/cancel')
   @HttpCode(200)
   @ApiOkResponse({ type: BookingDto })
@@ -118,7 +135,7 @@ export class BookingsController {
   @ApiNotFoundResponse({ description: 'No such booking of this user' })
   @ApiConflictResponse({
     description:
-      'Booking cancelled, slot started or unavailable, no free place, overlapping confirmed booking, or no usable pass',
+      'Booking cancelled, slot started or unavailable, no free place, overlapping confirmed booking, no usable pass, or the price differs from expectedPriceMinor (nothing is taken)',
   })
   async checkout(
     @CurrentUser('id') userId: string,

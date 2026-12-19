@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { withQuery, type Center, type Hall, type Section, type Slot, type SlotFilters, type Trainer } from './catalog';
+import type { UserProfile } from './auth';
 import { apiGet, apiPatch, apiPost } from './client';
 import type { MembershipPlan } from './memberships';
 
@@ -12,6 +13,7 @@ export const useAdminCenters = () => useQuery(adminList<Center[]>('centers', '/a
 export const useAdminHalls = () => useQuery(adminList<Hall[]>('halls', '/admin/halls'));
 export const useAdminTrainers = () => useQuery(adminList<Trainer[]>('trainers', '/admin/trainers'));
 export const useAdminSections = () => useQuery(adminList<Section[]>('sections', '/admin/sections'));
+export const useAdminCustomers = () => useQuery(adminList<UserProfile[]>('customers', '/admin/users'));
 export const useAdminPlans = () => useQuery(adminList<MembershipPlan[]>('plans', '/admin/membership-plans'));
 export const useAdminSlots = (filters: SlotFilters) =>
   useQuery({

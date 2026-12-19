@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
+import { lockUser } from './lock-user.js';
+import type { LoyaltyTier } from './user-enums.js';
 import type { AvatarMime } from './avatar.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { User } from './user.entity.js';
@@ -77,6 +79,19 @@ export class UsersService {
       }
     }
     return this.users.findOneByOrFail({ id });
+  }
+
+  /**
+   * Admin assigns a card. Takes the same user lock as checkout, so a checkout in progress
+   * finishes with the old card first and the next one uses the new card. Bookings that are
+   * already confirmed keep the price and points they were confirmed with.
+   */
+  setLoyaltyTier(id: string, loyaltyTier: LoyaltyTier): Promise<User> {
+    return this.users.manager.transaction(async (manager) => {
+      await lockUser(manager, id);
+      await manager.update(User, { id }, { loyaltyTier });
+      return manager.findOneByOrFail(User, { id });
+    });
   }
 
   async setAvatar(id: string, avatar: Buffer, mime: AvatarMime): Promise<void> {
