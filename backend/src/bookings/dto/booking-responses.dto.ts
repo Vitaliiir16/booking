@@ -1,13 +1,16 @@
 import type { Sport } from '../../common/sport.js';
 import type { Booking } from '../booking.entity.js';
-import type { BookingStatus, CancelReason } from '../booking-enums.js';
+import type { BookingStatus, CancelReason, Funding } from '../booking-enums.js';
 import { isOpenForBooking } from '../slot-rules.js';
 
 export class BookingSlotDto {
   id: string;
   startsAt: Date;
   endsAt: Date;
-  /** Current price of one place in kopiykas (UAH); the final price is fixed at checkout. */
+  /**
+   * Price of one place in kopiykas (UAH): the slot's current price while the booking is
+   * not confirmed, the price fixed at confirmation afterwards.
+   */
   priceMinor: number;
   hallId: string;
   hallName: string;
@@ -27,6 +30,12 @@ export class BookingDto {
   createdAt: Date;
   confirmedAt: Date | null;
   cancelledAt: Date | null;
+  /** How a confirmed booking was covered; null before confirmation. */
+  funding: Funding | null;
+  /** The pass that paid, only with funding PASS. */
+  membershipId: string | null;
+  /** Loyalty points awarded at confirmation; always 0 until the loyalty module exists. */
+  pointsAwarded: number | null;
   slot: BookingSlotDto;
 
   /** Needs the booking loaded with its slot, hall + centre, section and trainer. */
@@ -39,11 +48,14 @@ export class BookingDto {
       createdAt: booking.createdAt,
       confirmedAt: booking.confirmedAt,
       cancelledAt: booking.cancelledAt,
+      funding: booking.funding,
+      membershipId: booking.membershipId,
+      pointsAwarded: booking.pointsAwarded,
       slot: {
         id: slot.id,
         startsAt: slot.startsAt,
         endsAt: slot.endsAt,
-        priceMinor: slot.priceMinor,
+        priceMinor: booking.priceMinor ?? slot.priceMinor,
         hallId: slot.hallId,
         hallName: slot.hall.name,
         centerName: slot.hall.center.name,

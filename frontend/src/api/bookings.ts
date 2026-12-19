@@ -2,13 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Sport } from '../lib/sports';
 import { withQuery } from './catalog';
 import { apiGet, apiPost } from './client';
+import type { PaymentOutcome } from './memberships';
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
+export type Funding = 'FREE' | 'PASS' | 'PAYMENT';
 
 export interface BookingSlot {
   id: string;
   startsAt: string;
   endsAt: string;
+  /** The slot's current price until the booking is confirmed, the price fixed at confirmation afterwards. */
   priceMinor: number;
   hallId: string;
   hallName: string;
@@ -28,6 +31,8 @@ export interface Booking {
   createdAt: string;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  funding: Funding | null;
+  membershipId: string | null;
   slot: BookingSlot;
 }
 
@@ -62,5 +67,26 @@ export function useCancelBooking(id: string) {
     },
     // 409: the booking changed elsewhere (cancelled in another tab, expired); show its real state.
     onError: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
+  });
+}
+
+export interface CheckoutInput {
+  /** Not needed for a free booking. */
+  funding?: 'PASS' | 'PAYMENT';
+  paymentOutcome?: PaymentOutcome;
+}
+
+export function useCheckout(id: string) {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all(['bookings', 'memberships', 'catalog'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  return useMutation({
+    mutationFn: (input: CheckoutInput) => apiPost<{ booking: Booking }>(`/bookings/${id}/checkout`, input),
+    onSuccess: ({ booking }) => {
+      queryClient.setQueryData(['bookings', 'detail', id], booking);
+      return refresh();
+    },
+    // A decline (402) or a conflict (409): show the booking and the pass as they are now.
+    onError: refresh,
   });
 }

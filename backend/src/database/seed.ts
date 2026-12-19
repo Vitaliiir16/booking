@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { readEnvironment, validateEnvironment } from '../config/environment.js';
 import { buildDataSourceOptions } from './data-source-options.js';
 import { seedCatalog } from './seed-catalog.js';
+import { seedMembershipPlans } from './seed-memberships.js';
 
 // Local demo accounts. Change these passwords before exposing the application.
 const DEMO_USERS = [
@@ -40,6 +41,7 @@ try {
     );
   }
   await seedCatalog(dataSource);
+  await seedMembershipPlans(dataSource);
   console.log('Seed data is in place');
 } finally {
   await dataSource.destroy();

@@ -11,6 +11,7 @@ import { HallsPage } from './pages/HallsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PassesPage } from './pages/PassesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SectionDetailPage } from './pages/SectionDetailPage';
@@ -19,6 +20,7 @@ import { TrainerDetailPage } from './pages/TrainerDetailPage';
 import { TrainersPage } from './pages/TrainersPage';
 import { AdminCentersPage } from './pages/admin/AdminCentersPage';
 import { AdminHallsPage } from './pages/admin/AdminHallsPage';
+import { AdminPlansPage } from './pages/admin/AdminPlansPage';
 import { AdminSectionsPage } from './pages/admin/AdminSectionsPage';
 import { AdminSlotsPage } from './pages/admin/AdminSlotsPage';
 import { AdminTrainersPage } from './pages/admin/AdminTrainersPage';
@@ -41,6 +43,7 @@ export function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
           <Route path="bookings/:id" element={<BookingDetailPage />} />
+          <Route path="passes" element={<PassesPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="slots" replace />} />
@@ -49,6 +52,7 @@ export function App() {
               <Route path="trainers" element={<AdminTrainersPage />} />
               <Route path="sections" element={<AdminSectionsPage />} />
               <Route path="slots" element={<AdminSlotsPage />} />
+              <Route path="plans" element={<AdminPlansPage />} />
             </Route>
           </Route>
         </Route>

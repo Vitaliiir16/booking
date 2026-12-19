@@ -1,8 +1,13 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { EntityManager, Repository } from 'typeorm';
-import type { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
+import { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
 import { Booking } from './booking.entity.js';
+import { SLOT_RELATIONS } from './slot-rules.js';
 
 /** What a set of upcoming slots is selected by; a centre is reached through its halls. */
 export interface SlotScope {
@@ -23,8 +28,12 @@ const SCOPE_SQL: Record<SlotScope['by'], { join: string; column: string }> = {
 
 /**
  * Booking facts the catalogue needs: how many places are taken and whether a change
- * to a slot or to something above it would break a confirmed booking.
+ * to a slot or to something above it would break a confirmed booking. Also the slot
+ * lock that checkout uses, kept next to the guards it must pair with.
  * Only CONFIRMED bookings take a place; PENDING ones do not.
+ *
+ * Lock order everywhere: user -> slot -> booking -> membership. Slot rows are locked
+ * FOR NO KEY UPDATE: that excludes other writers but lets bookings be inserted.
  */
 @Injectable()
 export class SlotBookingsService {
@@ -50,8 +59,34 @@ export class SlotBookingsService {
     return free;
   }
 
-  async confirmedCount(slotId: string): Promise<number> {
-    return this.bookings.countBy({ slotId, status: 'CONFIRMED' });
+  async confirmedCount(
+    slotId: string,
+    manager: EntityManager = this.bookings.manager,
+  ): Promise<number> {
+    return manager.countBy(Booking, { slotId, status: 'CONFIRMED' });
+  }
+
+  /**
+   * Checkout's second lock (after the user row): locks the slot row, then reads the slot
+   * with hall, centre, section and trainer again. The deactivation guard below takes the
+   * same slot lock before it checks, so after this call nobody can deactivate or change
+   * anything above the slot until the transaction ends, and the active flags read here
+   * are current. Runs at READ COMMITTED: each statement sees what was committed before it.
+   */
+  async lockSlotWithParents(
+    manager: EntityManager,
+    slotId: string,
+  ): Promise<ScheduleSlot> {
+    await manager.query(
+      'SELECT id FROM schedule_slots WHERE id = $1 FOR NO KEY UPDATE',
+      [slotId],
+    );
+    const slot = await manager.findOne(ScheduleSlot, {
+      where: { id: slotId },
+      relations: SLOT_RELATIONS,
+    });
+    if (!slot) throw new NotFoundException('Slot not found');
+    return slot;
   }
 
   /**
@@ -69,7 +104,7 @@ export class SlotBookingsService {
     await manager.query(
       `SELECT s.id FROM schedule_slots s ${join}
        WHERE ${column} = $1 AND s.starts_at > now()
-       ORDER BY s.id FOR UPDATE OF s`,
+       ORDER BY s.id FOR NO KEY UPDATE OF s`,
       [scope.id],
     );
     const [row] = await manager.query<{ count: number }[]>(
@@ -92,7 +127,7 @@ export class SlotBookingsService {
     capacity: number,
   ): Promise<void> {
     await manager.query(
-      'SELECT id FROM schedule_slots WHERE id = $1 FOR UPDATE',
+      'SELECT id FROM schedule_slots WHERE id = $1 FOR NO KEY UPDATE',
       [slotId],
     );
     const confirmed = await manager.countBy(Booking, {
