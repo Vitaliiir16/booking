@@ -111,6 +111,7 @@ input[type='text'],
 input[type='email'],
 input[type='password'],
 input[type='tel'],
+input[type='search'],
 input[type='number'],
 input[type='date'],
 input[type='datetime-local'],
@@ -448,7 +449,17 @@ summary {
   width: auto;
 }
 
+.inline-controls input {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (max-width: 36rem) {
+  /* The text filter gets its own row, otherwise its input shrinks to a few characters. */
+  .filters .search-field {
+    grid-column: 1 / -1;
+  }
+
   .inline-controls {
     width: 100%;
   }

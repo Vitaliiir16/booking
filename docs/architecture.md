@@ -30,7 +30,7 @@ Booking is a modular monolith. A React single-page application talks to a NestJS
 | events | `DomainEventPublisher` and the domain event types shared by the modules that publish and subscribe. |
 | notifications | Event subscribers, stored notifications, reminder job. |
 
-Admin endpoints (`/api/admin/*`) live in the module that owns the entity and reuse its services.
+Admin endpoints (`/api/admin/*`) live in the module that owns the entity and reuse its services. The one exception is the administrator's booking overview (`GET /api/admin/bookings`, `GET /api/admin/bookings/:id`): it is a read-only report over data of four modules, so `AdminBookingsService` in the bookings module reads the bookings (with their customer, slot, hall, centre, section and trainer), payments, loyalty entries and passes through their repositories instead of adding a read method to each owner's service. It has no write method, so a booking, a payment or a bonus entry can only change through the customer's own cancel and checkout. The pass state shown there (active, used up, expired, cancelled) comes from the same `passState` rule as the customer's Passes page.
 
 ## Design patterns
 | Pattern | Purpose | Location |
@@ -59,6 +59,7 @@ Other publishers of the same events: the reminder job (every minute, `ReminderDu
 
 ## Consistency rules
 - Checkout locks rows in a fixed order (user, slot, booking) to prevent overbooking, double use of a pass and overlapping bookings.
+- Deactivating a slot, section, hall, trainer or centre is refused while an upcoming slot below it has a confirmed booking. Every request that switches a hall, section or slot on is checked, also for an item that already looks active: it is refused while something above it is inactive (the same rule that creation follows). The check runs inside the update transaction and does not trust what the request read earlier; the parent row is read `FOR SHARE` (a slot is read after its own row lock), so a deactivation running at the same moment either finishes first (409 here) or waits.
 - PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer. Creating or re-activating a slot first takes advisory transaction locks on its hall and trainer (sorted order), so two overlapping inserts queue instead of deadlocking.
 - Unique keys prevent duplicates: one active booking per customer and slot, one loyalty entry per booking, one notification per customer and event.
 - Money is stored as integer kopiykas; times as `timestamptz` in UTC.

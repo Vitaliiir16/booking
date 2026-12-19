@@ -27,3 +27,9 @@ export class UserProfileDto {
     };
   }
 }
+
+/** One page of the admin user list; `total` counts every user that matches the filters. */
+export class AdminUsersPageDto {
+  items: UserProfileDto[];
+  total: number;
+}

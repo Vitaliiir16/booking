@@ -1,7 +1,7 @@
 import type { Booking } from '../api/bookings';
 
 /** How a confirmed booking was paid; null before confirmation. */
-export function fundingText(booking: Booking): string | null {
+export function fundingText(booking: Pick<Booking, 'funding'>): string | null {
   switch (booking.funding) {
     case 'FREE':
       return 'Free';
@@ -23,5 +23,17 @@ export function statusText(booking: Booking): string {
       return 'Confirmed';
     case 'CANCELLED':
       return booking.cancelReason === 'EXPIRED' ? 'Cancelled: the slot started' : 'Cancelled by you';
+  }
+}
+
+/** The same status as seen by an administrator: not "by you". */
+export function adminStatusText(booking: Pick<Booking, 'status' | 'cancelReason'>): string {
+  switch (booking.status) {
+    case 'PENDING':
+      return 'Pending';
+    case 'CONFIRMED':
+      return 'Confirmed';
+    case 'CANCELLED':
+      return booking.cancelReason === 'EXPIRED' ? 'Cancelled: the slot started' : 'Cancelled by the customer';
   }
 }

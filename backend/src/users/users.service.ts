@@ -5,6 +5,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
+import { containsPattern } from '../common/search.js';
+import {
+  USER_PAGE_SIZE,
+  type AdminUsersQueryDto,
+} from './dto/admin-users-query.dto.js';
 import { lockUser } from './lock-user.js';
 import type { LoyaltyTier } from './user-enums.js';
 import type { AvatarMime } from './avatar.js';
@@ -39,8 +44,28 @@ export class UsersService {
       .getOne();
   }
 
-  list(): Promise<User[]> {
-    return this.users.find({ order: { createdAt: 'ASC' } });
+  /** One page of users for the admin list, newest account first. */
+  async search(
+    query: AdminUsersQueryDto,
+  ): Promise<{ items: User[]; total: number }> {
+    const builder = this.users.createQueryBuilder('user');
+    if (query.search)
+      builder.andWhere(
+        '(user.name ILIKE :pattern OR user.email ILIKE :pattern)',
+        {
+          pattern: containsPattern(query.search),
+        },
+      );
+    if (query.role) builder.andWhere('user.role = :role', { role: query.role });
+    if (query.tier)
+      builder.andWhere('user.loyaltyTier = :tier', { tier: query.tier });
+    const [items, total] = await builder
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.id', 'DESC')
+      .skip(query.offset ?? 0)
+      .take(USER_PAGE_SIZE)
+      .getManyAndCount();
+    return { items, total };
   }
 
   async createCustomer(input: {

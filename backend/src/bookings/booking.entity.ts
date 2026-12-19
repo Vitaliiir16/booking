@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
+import { User } from '../users/user.entity.js';
 import type { BookingStatus, CancelReason, Funding } from './booking-enums.js';
 import { stateOf } from './domain/states/booking-states.js';
 import type { ConfirmationTerms } from './domain/states/confirmation-terms.js';
@@ -22,6 +23,11 @@ export class Booking {
 
   @Column({ name: 'user_id', type: 'uuid' })
   userId: string;
+
+  /** Loaded only by the administrator's overview; the customer's own code uses `userId`. */
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'user_id' })
+  customer: User;
 
   @Column({ name: 'slot_id', type: 'uuid' })
   slotId: string;

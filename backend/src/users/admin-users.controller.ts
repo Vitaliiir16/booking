@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Query,
 } from '@nestjs/common';
 import { Can } from '@nestjs/authorization';
 import {
@@ -14,8 +15,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AdminPolicy } from '../auth/admin.policy.js';
+import { AdminUsersQueryDto } from './dto/admin-users-query.dto.js';
 import { SetTierDto } from './dto/set-tier.dto.js';
-import { UserProfileDto } from './dto/user-profile.dto.js';
+import { AdminUsersPageDto, UserProfileDto } from './dto/user-profile.dto.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('admin')
@@ -25,10 +27,15 @@ export class AdminUsersController {
 
   @Can(AdminPolicy, 'manage')
   @Get()
-  @ApiOkResponse({ type: [UserProfileDto] })
+  @ApiOkResponse({
+    type: AdminUsersPageDto,
+    description:
+      'One page (50) of users, newest account first; search matches the name or e-mail, total counts all matches',
+  })
   @ApiForbiddenResponse({ description: 'Administrator role required' })
-  async list(): Promise<UserProfileDto[]> {
-    return (await this.users.list()).map((user) => UserProfileDto.from(user));
+  async list(@Query() query: AdminUsersQueryDto): Promise<AdminUsersPageDto> {
+    const { items, total } = await this.users.search(query);
+    return { items: items.map((user) => UserProfileDto.from(user)), total };
   }
 
   @Can(AdminPolicy, 'manage')

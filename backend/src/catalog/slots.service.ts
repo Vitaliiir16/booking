@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
+import { assertSlotParentsActive } from './activation-guard.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type { CreateSlotDto, UpdateSlotDto } from './dto/admin-slot.dto.js';
 import {
@@ -126,9 +127,14 @@ export class SlotsService {
     try {
       if (Object.keys(changes).length > 0)
         await this.slots.manager.transaction(async (manager) => {
-          // Activating puts the slot back into the overlap constraints.
-          if (dto.active === true)
+          // Activating puts the slot back into the overlap constraints, and only
+          // under parents that are active themselves (read after the slot lock).
+          if (dto.active === true) {
             await lockSlotOwners(manager, slot.hallId, slot.trainerId);
+            assertSlotParentsActive(
+              await this.bookings.lockSlotWithParents(manager, id),
+            );
+          }
           // Capacity may not drop below the confirmed places, and a slot with
           // confirmed bookings stays active: both checks lock the slot row first.
           if (dto.active === false)

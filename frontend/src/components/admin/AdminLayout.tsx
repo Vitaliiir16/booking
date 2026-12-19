@@ -9,6 +9,7 @@ const SECTIONS = [
   ['plans', 'Passes'],
   ['promotions', 'Promotions'],
   ['customers', 'Customers'],
+  ['bookings', 'Bookings'],
 ] as const;
 
 export function AdminLayout() {

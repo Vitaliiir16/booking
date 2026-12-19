@@ -12,6 +12,7 @@ export interface UserProfile {
   loyaltyTier: LoyaltyTier;
   preferredSports: Sport[];
   hasAvatar: boolean;
+  createdAt: string;
 }
 
 export interface ProfileChanges {

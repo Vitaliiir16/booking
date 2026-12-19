@@ -21,6 +21,8 @@ import { SectionDetailPage } from './pages/SectionDetailPage';
 import { SectionsPage } from './pages/SectionsPage';
 import { TrainerDetailPage } from './pages/TrainerDetailPage';
 import { TrainersPage } from './pages/TrainersPage';
+import { AdminBookingDetailPage } from './pages/admin/AdminBookingDetailPage';
+import { AdminBookingsPage } from './pages/admin/AdminBookingsPage';
 import { AdminCentersPage } from './pages/admin/AdminCentersPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
 import { AdminHallsPage } from './pages/admin/AdminHallsPage';
@@ -63,6 +65,8 @@ export function App() {
               <Route path="plans" element={<AdminPlansPage />} />
               <Route path="promotions" element={<AdminPromotionsPage />} />
               <Route path="customers" element={<AdminCustomersPage />} />
+              <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
             </Route>
           </Route>
         </Route>
