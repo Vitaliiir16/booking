@@ -1,0 +1,70 @@
+const KYIV = 'Europe/Kyiv';
+
+export const LEVELS = [
+  { value: 'BEGINNER', label: 'Beginner' },
+  { value: 'INTERMEDIATE', label: 'Intermediate' },
+  { value: 'ADVANCED', label: 'Advanced' },
+] as const;
+
+export const AGE_CATEGORIES = [
+  { value: 'KIDS', label: 'Kids' },
+  { value: 'TEENS', label: 'Teens' },
+  { value: 'ADULTS', label: 'Adults' },
+  { value: 'SENIORS', label: 'Seniors' },
+] as const;
+
+export type Level = (typeof LEVELS)[number]['value'];
+export type AgeCategory = (typeof AGE_CATEGORIES)[number]['value'];
+
+export const labelOf = (options: readonly { value: string; label: string }[], value: string) =>
+  options.find((option) => option.value === value)?.label ?? value;
+
+const money = new Intl.NumberFormat('en', { style: 'currency', currency: 'UAH' });
+
+/** Prices travel as integer kopiykas. */
+export function formatPrice(minor: number): string {
+  return minor === 0 ? 'Free' : money.format(minor / 100);
+}
+
+/** Converts what an admin types in a price field (UAH) to kopiykas. */
+export function toMinor(uah: string): number {
+  return Math.round(Number(uah) * 100);
+}
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: KYIV,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: KYIV,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
+export const formatTimeRange = (startsAt: string, endsAt: string) =>
+  `${timeFormat.format(new Date(startsAt))}–${timeFormat.format(new Date(endsAt))}`;
+
+function kyivOffsetMinutes(utcMillis: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: KYIV,
+    timeZoneName: 'longOffset',
+  }).formatToParts(new Date(utcMillis));
+  const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? 'GMT';
+  const match = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
+  if (!match) return 0;
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return match[1] === '-' ? -minutes : minutes;
+}
+
+/** Reads a datetime-local value ("2026-12-21T18:00") as Europe/Kyiv wall time. */
+export function kyivLocalToIso(local: string): string {
+  const [date = '', time = '00:00'] = local.split('T');
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+  const firstGuess = wallAsUtc - kyivOffsetMinutes(wallAsUtc) * 60_000;
+  return new Date(wallAsUtc - kyivOffsetMinutes(firstGuess) * 60_000).toISOString();
+}

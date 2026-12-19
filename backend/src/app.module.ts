@@ -5,6 +5,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import './auth/auth-types.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { readEnvironment, validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module.js';
     }),
     UsersModule,
     AuthModule,
+    CatalogModule,
     HealthModule,
   ],
 })
