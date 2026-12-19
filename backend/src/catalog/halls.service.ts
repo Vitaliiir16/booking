@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
+import { assertParentsActive } from './activation-guard.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type { CreateHallDto, UpdateHallDto } from './dto/admin-hall.dto.js';
 import { Hall } from './hall.entity.js';
@@ -45,11 +46,15 @@ export class HallsService {
   }
 
   async update(id: string, dto: UpdateHallDto): Promise<Hall> {
-    await this.getOne(id);
+    const hall = await this.getOne(id);
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
         await this.halls.manager.transaction(async (manager) => {
+          if (dto.active === true)
+            await assertParentsActive(manager, [
+              { label: 'centre', table: 'sports_centers', id: hall.centerId },
+            ]);
           if (dto.active === false)
             await this.bookings.assertNoUpcomingConfirmed(manager, {
               by: 'hall',

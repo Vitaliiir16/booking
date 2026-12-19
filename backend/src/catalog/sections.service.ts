@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
 import { DomainEventPublisher } from '../events/domain-event-publisher.js';
+import { assertParentsActive } from './activation-guard.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type {
   CreateSectionDto,
@@ -68,11 +69,21 @@ export class SectionsService {
   }
 
   async update(id: string, dto: UpdateSectionDto): Promise<Section> {
-    await this.getOne(id);
+    const section = await this.getOne(id);
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
         await this.sections.manager.transaction(async (manager) => {
+          if (dto.active === true)
+            await assertParentsActive(manager, [
+              {
+                label: 'centre',
+                table: 'sports_centers',
+                id: section.hall.centerId,
+              },
+              { label: 'hall', table: 'halls', id: section.hallId },
+              { label: 'trainer', table: 'trainers', id: section.trainerId },
+            ]);
           if (dto.active === false)
             await this.bookings.assertNoUpcomingConfirmed(manager, {
               by: 'section',
