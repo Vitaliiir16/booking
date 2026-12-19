@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository, type EntityManager } from 'typeorm';
 import type { ScheduleSlot } from '../../catalog/schedule-slot.entity.js';
+import { DomainEventPublisher } from '../../events/domain-event-publisher.js';
 import { LoyaltyService } from '../../loyalty/loyalty.service.js';
 import { PricingService } from '../../loyalty/pricing.service.js';
 import type { Membership } from '../../memberships/membership.entity.js';
@@ -49,8 +50,8 @@ interface Funded {
 /**
  * Facade pattern: one call hides everything a checkout needs: the lock order, the
  * re-check of the slot and its places, the price and bonus points of the customer's card
- * (Strategy), the pass or the payment gateway (Adapter), the booking State transition and
- * the loyalty award. Either all of it is saved, or, when the simulated payment is
+ * (Strategy), the pass or the payment gateway (Adapter), the booking State transition, the
+ * loyalty award and the domain events (Observer). Either all of it is saved, or, when the simulated payment is
  * declined, only the declined attempt is.
  *
  * Lock order (user -> slot -> booking -> membership) is the same everywhere, so
@@ -68,6 +69,7 @@ export class CheckoutFacade {
     private readonly pricing: PricingService,
     private readonly loyalty: LoyaltyService,
     private readonly users: UsersService,
+    private readonly events: DomainEventPublisher,
   ) {}
 
   /**
@@ -215,6 +217,29 @@ export class CheckoutFacade {
       points: pointsAwarded,
       tier: loyaltyTier,
     });
+    // Observers (in-app notifications) run in the same transaction, so they are saved or
+    // rolled back with the confirmation. Only this first confirmation gets here: a repeated
+    // checkout returned above, and the notification keys are unique per booking anyway.
+    await this.events.publish(
+      {
+        type: 'BookingConfirmed',
+        userId,
+        bookingId,
+        title: slot.section?.name ?? `Hall rental: ${slot.hall.name}`,
+        slotStartsAt: slot.startsAt,
+      },
+      manager,
+    );
+    await this.events.publish(
+      {
+        type: 'BonusAwarded',
+        userId,
+        bookingId,
+        points: pointsAwarded,
+        tier: loyaltyTier,
+      },
+      manager,
+    );
     return { outcome: 'CONFIRMED', payment };
   }
 

@@ -12,6 +12,8 @@ import { LoyaltyPage } from './pages/LoyaltyPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { OffersPage } from './pages/OffersPage';
 import { PassesPage } from './pages/PassesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -23,6 +25,7 @@ import { AdminCentersPage } from './pages/admin/AdminCentersPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
 import { AdminHallsPage } from './pages/admin/AdminHallsPage';
 import { AdminPlansPage } from './pages/admin/AdminPlansPage';
+import { AdminPromotionsPage } from './pages/admin/AdminPromotionsPage';
 import { AdminSectionsPage } from './pages/admin/AdminSectionsPage';
 import { AdminSlotsPage } from './pages/admin/AdminSlotsPage';
 import { AdminTrainersPage } from './pages/admin/AdminTrainersPage';
@@ -47,6 +50,8 @@ export function App() {
           <Route path="bookings/:id" element={<BookingDetailPage />} />
           <Route path="passes" element={<PassesPage />} />
           <Route path="loyalty" element={<LoyaltyPage />} />
+          <Route path="offers" element={<OffersPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="slots" replace />} />
@@ -56,6 +61,7 @@ export function App() {
               <Route path="sections" element={<AdminSectionsPage />} />
               <Route path="slots" element={<AdminSlotsPage />} />
               <Route path="plans" element={<AdminPlansPage />} />
+              <Route path="promotions" element={<AdminPromotionsPage />} />
               <Route path="customers" element={<AdminCustomersPage />} />
             </Route>
           </Route>

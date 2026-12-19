@@ -84,7 +84,7 @@ export function useCheckout(id: string) {
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all([
-      ...['bookings', 'memberships', 'catalog', 'quotes'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      ...['bookings', 'memberships', 'catalog', 'quotes', 'notifications'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       // The Loyalty page is usually not open: refetch it now, or it would show the old balance until its refetch ends.
       queryClient.invalidateQueries({ queryKey: ['loyalty'], refetchType: 'all' }),
     ]);

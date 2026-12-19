@@ -27,16 +27,17 @@ Booking is a modular monolith. A React single-page application talks to a NestJS
 | memberships | Pass plans and customer passes. |
 | loyalty | Pricing strategies and points ledger. |
 | promotions | Promotions and offers. |
-| notifications | Domain event publisher, subscribers, reminder job. |
+| events | `DomainEventPublisher` and the domain event types shared by the modules that publish and subscribe. |
+| notifications | Event subscribers, stored notifications, reminder job. |
 
 Admin endpoints (`/api/admin/*`) live in the module that owns the entity and reuse its services.
 
 ## Design patterns
-| Pattern | Purpose | Planned location |
+| Pattern | Purpose | Location |
 |---|---|---|
 | Strategy | Price and bonus rules for each loyalty card tier. | backend/src/loyalty/strategies/ |
 | State | Allowed booking status changes and behaviour. | backend/src/bookings/domain/states/ |
-| Observer | Independent handlers react to booking, bonus, section and promotion events. | backend/src/notifications/events/ |
+| Observer | Independent subscribers react to booking, bonus, reminder, section and promotion events. | backend/src/events/, backend/src/notifications/subscribers/ |
 | Adapter | Converts the simulated payment processor API to the application's payment interface. | backend/src/payments/adapters/ |
 | Facade | One checkout operation that coordinates the other parts. | backend/src/bookings/checkout/checkout.facade.ts |
 
@@ -47,6 +48,8 @@ How they work together during checkout:
 4. The booking is funded for free, with a pass, or through `PaymentGateway`, implemented by `DemoPaymentAdapter` over `DemoPaymentProcessor`.
 5. `Booking.confirm()` delegates to its current `BookingState`; only the pending state allows confirmation.
 6. The loyalty entry is saved, then `DomainEventPublisher` publishes `BookingConfirmed` and `BonusAwarded`; the notification subscriber stores in-app notifications in the same transaction.
+
+Other publishers of the same events: the reminder job (every minute, `ReminderDue` for confirmed bookings that start within 24 hours) and the administrator's announce actions for a section or a promotion (`SectionPublished`, `PromotionPublished`). Publishing is synchronous and uses the caller's transaction, so a notification and its cause are saved or rolled back together. Each notification has an event key such as `reminder:<bookingId>`; a unique key per customer and event makes repeated checkouts, scheduler runs and restarts harmless. Promotions are information only: no pricing code reads them. "Publishing" a section or a promotion is a one-time announcement (`publishedAt`): it notifies the matching customers and lists the item under Offers, but it never changes what the public catalogue shows; a section is visible there while it and its parent chain are active, announced or not.
 
 ## Authentication and authorization
 - Sign-in creates a server-side session stored in PostgreSQL (`sessions` table, token hashed). The browser keeps only an `HttpOnly` cookie; sign-out deletes the session, so a copied cookie stops working.

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
+import { DomainEventPublisher } from '../events/domain-event-publisher.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type {
   CreateSectionDto,
@@ -25,6 +27,7 @@ export class SectionsService {
     @InjectRepository(Hall) private readonly halls: Repository<Hall>,
     @InjectRepository(Trainer) private readonly trainers: Repository<Trainer>,
     private readonly bookings: SlotBookingsService,
+    private readonly events: DomainEventPublisher,
   ) {}
 
   /** Every section, including inactive ones. */
@@ -80,6 +83,48 @@ export class SectionsService {
     } catch (error) {
       return rethrowCatalogConflict(error, DUPLICATE);
     }
+    return this.getOne(id);
+  }
+
+  /**
+   * Announces the section once: customers who prefer its sport get a notification, in the
+   * same transaction as the announcement date. The row lock makes a second, parallel
+   * announcement wait and then fail, so nobody is notified twice.
+   */
+  async publish(id: string): Promise<Section> {
+    await this.sections.manager.transaction(async (manager) => {
+      await manager.query('SELECT id FROM sections WHERE id = $1 FOR UPDATE', [
+        id,
+      ]);
+      const section = await manager.findOne(Section, {
+        where: { id },
+        relations: { hall: { center: true }, trainer: true },
+      });
+      if (!section) throw new NotFoundException('Section not found');
+      if (section.publishedAt)
+        throw new ConflictException('The section was already announced');
+      if (
+        !section.active ||
+        !section.trainer.active ||
+        !section.hall.active ||
+        !section.hall.center.active
+      )
+        throw new ConflictException(
+          'An inactive section, or one under an inactive hall, centre or trainer, cannot be announced',
+        );
+      await manager.update(Section, { id }, { publishedAt: new Date() });
+      await this.events.publish(
+        {
+          type: 'SectionPublished',
+          sectionId: id,
+          name: section.name,
+          sport: section.sport,
+          hallName: section.hall.name,
+          centerName: section.hall.center.name,
+        },
+        manager,
+      );
+    });
     return this.getOne(id);
   }
 

@@ -1,9 +1,11 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useCurrentUser, useLogout } from '../api/auth';
+import { useUnreadCount } from '../api/notifications';
 
 export function Layout() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
+  const unread = useUnreadCount(Boolean(user)).data ?? 0;
   const navigate = useNavigate();
 
   function signOut() {
@@ -27,6 +29,17 @@ export function Layout() {
             {user && <NavLink to="/bookings">My bookings</NavLink>}
             {user && <NavLink to="/passes">Passes</NavLink>}
             {user && <NavLink to="/loyalty">Loyalty</NavLink>}
+            {user && <NavLink to="/offers">Offers</NavLink>}
+            {user && (
+              <NavLink to="/notifications">
+                Notifications
+                {unread > 0 && (
+                  <span className="count" aria-label={`${unread} unread`}>
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                )}
+              </NavLink>
+            )}
             {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
           </div>
           <div className="nav-links">

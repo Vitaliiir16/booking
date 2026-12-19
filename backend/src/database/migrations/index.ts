@@ -5,6 +5,7 @@ import { CreateBookings1797681900000 } from './1797681900000-CreateBookings.js';
 import { CreateCheckoutAndMemberships1797682000000 } from './1797682000000-CreateCheckoutAndMemberships.js';
 import { BindBookingPassToOwner1797682100000 } from './1797682100000-BindBookingPassToOwner.js';
 import { CreateLoyalty1797682200000 } from './1797682200000-CreateLoyalty.js';
+import { CreateNotificationsAndPromotions1797682300000 } from './1797682300000-CreateNotificationsAndPromotions.js';
 
 export const migrations = [
   EnableBtreeGist1797681600000,
@@ -14,4 +15,5 @@ export const migrations = [
   CreateCheckoutAndMemberships1797682000000,
   BindBookingPassToOwner1797682100000,
   CreateLoyalty1797682200000,
+  CreateNotificationsAndPromotions1797682300000,
 ];

@@ -7,6 +7,7 @@ const SECTIONS = [
   ['sections', 'Sections'],
   ['slots', 'Slots'],
   ['plans', 'Passes'],
+  ['promotions', 'Promotions'],
   ['customers', 'Customers'],
 ] as const;
 

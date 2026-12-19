@@ -86,6 +86,8 @@ export class SectionDto {
   level: SectionLevel;
   ageCategory: AgeCategory;
   active: boolean;
+  /** When the section was announced to customers (a one-time notice, not a visibility switch); null if it was not. */
+  publishedAt: Date | null;
   hallId: string;
   hallName: string;
   centerId: string;
@@ -102,6 +104,7 @@ export class SectionDto {
       level: section.level,
       ageCategory: section.ageCategory,
       active: section.active,
+      publishedAt: section.publishedAt,
       hallId: section.hallId,
       hallName: section.hall.name,
       centerId: section.hall.centerId,
