@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import {
   ApiOkResponse,
   ApiServiceUnavailableResponse,
@@ -10,6 +11,7 @@ import {
   TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
 
+@Public()
 @ApiTags('health')
 @Controller()
 export class HealthController {

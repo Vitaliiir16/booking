@@ -7,12 +7,40 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) {
-    throw new ApiError(response.status, `Request failed (${response.status})`);
+interface ErrorBody {
+  message?: string | string[];
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => null)) as ErrorBody | null;
+  const message = Array.isArray(body?.message)
+    ? body.message.join('. ')
+    : (body?.message ?? `Request failed (${response.status})`);
+  return new ApiError(response.status, message);
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  init: { json?: unknown; file?: File } = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  let body: BodyInit | undefined;
+  if (init.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(init.json);
+  } else if (init.file) {
+    headers['Content-Type'] = init.file.type;
+    body = init.file;
   }
+
+  const response = await fetch(`/api${path}`, { method, headers, body });
+  if (!response.ok) throw await toApiError(response);
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
+
+export const apiGet = <T>(path: string) => request<T>('GET', path);
+export const apiPost = <T>(path: string, json?: unknown) => request<T>('POST', path, { json });
+export const apiPatch = <T>(path: string, json: unknown) => request<T>('PATCH', path, { json });
+export const apiPutFile = (path: string, file: File) => request<void>('PUT', path, { file });

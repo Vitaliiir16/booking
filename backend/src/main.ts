@@ -3,12 +3,18 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES } from './users/avatar.js';
 import { readEnvironment } from './config/environment.js';
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 app.setGlobalPrefix('api');
 app.set('trust proxy', 1);
 app.enableShutdownHooks();
+app.enableCsrfProtection();
+app.useBodyParser('raw', {
+  type: [...AVATAR_MIME_TYPES],
+  limit: AVATAR_MAX_BYTES,
+});
 app.useGlobalPipes(
   new ValidationPipe({
     whitelist: true,

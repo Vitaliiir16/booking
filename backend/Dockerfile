@@ -14,4 +14,4 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3001
-CMD ["sh", "-c", "node dist/database/migrate.js && node dist/main.js"]
+CMD ["sh", "-c", "node dist/database/migrate.js && node dist/database/seed.js && node dist/main.js"]
