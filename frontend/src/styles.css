@@ -216,7 +216,8 @@ button:disabled {
   opacity: 0;
 }
 
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--accent);
 }
 
@@ -420,4 +421,19 @@ summary {
   align-items: center;
   gap: var(--space);
   margin-top: var(--space);
+}
+
+.checkout {
+  max-width: 28rem;
+  margin: 2rem 0 var(--space);
+}
+
+.checkout h2,
+.checkout p {
+  margin: 0;
+}
+
+.checkout .field {
+  display: grid;
+  gap: 0.375rem;
 }

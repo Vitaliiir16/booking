@@ -16,18 +16,26 @@ import {
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { PaymentDeclinedException } from '../payments/payment-declined.exception.js';
+import { PaymentDto } from '../payments/dto/payment-response.dto.js';
 import { BookingsService } from './bookings.service.js';
+import { CheckoutFacade } from './checkout/checkout.facade.js';
 import { MyBookingsQueryDto } from './dto/booking-queries.dto.js';
 import { BookingDto } from './dto/booking-responses.dto.js';
+import { CheckoutDto, CheckoutResultDto } from './dto/checkout.dto.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 
 /** Every route needs a signed-in user and only ever touches that user's bookings. */
 @ApiTags('bookings')
 @Controller('bookings')
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly checkoutFacade: CheckoutFacade,
+  ) {}
 
   @Can.Anyone()
   @Post()
@@ -89,5 +97,40 @@ export class BookingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<BookingDto> {
     return BookingDto.from(await this.bookings.cancel(userId, id), new Date());
+  }
+
+  @Can.Anyone()
+  @Post(':id/checkout')
+  @HttpCode(200)
+  @ApiOkResponse({
+    type: CheckoutResultDto,
+    description:
+      'The booking is CONFIRMED. Repeating the call returns the same result without a second charge or pass visit.',
+  })
+  @ApiResponse({
+    status: 402,
+    description:
+      'The simulated payment was declined; the attempt is recorded and the booking stays PENDING',
+  })
+  @ApiBadRequestResponse({
+    description: 'Funding missing for a priced booking, or invalid body',
+  })
+  @ApiNotFoundResponse({ description: 'No such booking of this user' })
+  @ApiConflictResponse({
+    description:
+      'Booking cancelled, slot started or unavailable, no free place, overlapping confirmed booking, or no usable pass',
+  })
+  async checkout(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CheckoutDto,
+  ): Promise<CheckoutResultDto> {
+    const result = await this.checkoutFacade.checkout(userId, id, dto);
+    if (result.outcome === 'DECLINED')
+      throw new PaymentDeclinedException(result.payment);
+    return {
+      booking: BookingDto.from(result.booking, new Date()),
+      payment: result.payment ? PaymentDto.from(result.payment) : null,
+    };
   }
 }

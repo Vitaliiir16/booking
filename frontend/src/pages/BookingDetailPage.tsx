@@ -1,8 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { useBooking, useCancelBooking, type Booking } from '../api/bookings';
+import { CheckoutPanel } from '../components/CheckoutPanel';
 import { FormError } from '../components/FormError';
 import { Loaded } from '../components/Loaded';
-import { statusText } from '../lib/booking';
+import { fundingText, statusText } from '../lib/booking';
 import { formatDateTime, formatDay, formatPrice, formatTimeRange } from '../lib/format';
 import { sportName } from '../lib/sports';
 
@@ -51,8 +52,20 @@ function BookingDetails({ booking }: { booking: Booking }) {
         )}
         <dt>Price</dt>
         <dd>{formatPrice(slot.priceMinor)}</dd>
+        {booking.funding && (
+          <>
+            <dt>Paid with</dt>
+            <dd>{fundingText(booking)}</dd>
+          </>
+        )}
         <dt>Created</dt>
         <dd>{formatDateTime(booking.createdAt)}</dd>
+        {booking.confirmedAt && (
+          <>
+            <dt>Confirmed</dt>
+            <dd>{formatDateTime(booking.confirmedAt)}</dd>
+          </>
+        )}
         {booking.cancelledAt && (
           <>
             <dt>Cancelled</dt>
@@ -60,12 +73,15 @@ function BookingDetails({ booking }: { booking: Booking }) {
           </>
         )}
       </dl>
+      {booking.status === 'CONFIRMED' && (
+        <p className="muted">Your place is taken. A confirmed booking cannot be cancelled.</p>
+      )}
       {booking.status === 'PENDING' && (
         <>
           <p className="muted">
             A pending booking does not hold a place. Places are taken only when a booking is confirmed.
           </p>
-          {!slot.open && <p className="error">This slot can no longer be booked.</p>}
+          {slot.open ? <CheckoutPanel booking={booking} /> : <p className="error">This slot can no longer be booked.</p>}
           <FormError error={cancel.error} />
           <button type="button" className="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
             {cancel.isPending ? 'Cancelling...' : 'Cancel booking'}

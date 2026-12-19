@@ -7,8 +7,9 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
-import type { BookingStatus, CancelReason } from './booking-enums.js';
+import type { BookingStatus, CancelReason, Funding } from './booking-enums.js';
 import { stateOf } from './domain/states/booking-states.js';
+import type { ConfirmationTerms } from './domain/states/confirmation-terms.js';
 
 /**
  * A customer's order for one slot. PENDING does not hold a place; only CONFIRMED
@@ -28,6 +29,13 @@ export class Booking {
   @ManyToOne(() => ScheduleSlot)
   @JoinColumn({ name: 'slot_id' })
   slot: ScheduleSlot;
+
+  /** Copy of the slot's time (kept equal by a composite foreign key); lets the database refuse overlaps. */
+  @Column({ name: 'slot_starts_at', type: 'timestamptz' })
+  slotStartsAt: Date;
+
+  @Column({ name: 'slot_ends_at', type: 'timestamptz' })
+  slotEndsAt: Date;
 
   @Column({ type: 'varchar', length: 16, default: 'PENDING' })
   status: BookingStatus;
@@ -49,8 +57,23 @@ export class Booking {
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
   cancelledAt: Date | null;
 
-  confirm(now: Date): void {
-    stateOf(this.status).confirm(this, now);
+  /** Price fixed at confirmation in kopiykas; null until then. */
+  @Column({ name: 'price_minor', type: 'integer', nullable: true })
+  priceMinor: number | null;
+
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  funding: Funding | null;
+
+  /** The pass that paid, only with funding PASS. */
+  @Column({ name: 'membership_id', type: 'uuid', nullable: true })
+  membershipId: string | null;
+
+  @Column({ name: 'points_awarded', type: 'integer', nullable: true })
+  pointsAwarded: number | null;
+
+  /** Price, funding and points are set only here, together with the status. */
+  confirm(now: Date, terms: ConfirmationTerms): void {
+    stateOf(this.status).confirm(this, now, terms);
   }
 
   cancel(now: Date): void {

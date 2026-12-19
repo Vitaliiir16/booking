@@ -12,14 +12,10 @@ import {
   BOOKING_PAGE_SIZE,
   type MyBookingsQueryDto,
 } from './dto/booking-queries.dto.js';
+import { hasConfirmedOverlap } from './overlap.js';
 import { SlotBookingsService } from './slot-bookings.service.js';
-import { isOpenForBooking } from './slot-rules.js';
+import { assertBookable, SLOT_RELATIONS } from './slot-rules.js';
 
-const SLOT_RELATIONS = {
-  hall: { center: true },
-  section: true,
-  trainer: true,
-} as const;
 const WITH_SLOT = { slot: SLOT_RELATIONS } as const;
 const UNIQUE_VIOLATION = '23505';
 /** One scheduler tick expires at most this many bookings; the rest wait for the next tick. */
@@ -38,7 +34,7 @@ export class BookingsService {
 
   /**
    * Creates a PENDING booking after checking that the slot can be booked now. The
-   * place is not held: checkout repeats the capacity check under row locks (M05).
+   * place is not held: these checks are advisory, checkout repeats them under row locks.
    */
   async create(userId: string, slotId: string): Promise<Booking> {
     const slot = await this.slots.findOne({
@@ -46,11 +42,7 @@ export class BookingsService {
       relations: SLOT_RELATIONS,
     });
     if (!slot) throw new NotFoundException('Slot not found');
-    const now = new Date();
-    if (slot.startsAt <= now)
-      throw new ConflictException('The slot has already started');
-    if (!isOpenForBooking(slot, now))
-      throw new ConflictException('The slot is no longer available');
+    assertBookable(slot, new Date());
 
     if (
       await this.bookings.existsBy({ userId, slotId, status: Not('CANCELLED') })
@@ -58,14 +50,26 @@ export class BookingsService {
       throw new ConflictException('You already have a booking for this slot');
     if ((await this.slotBookings.confirmedCount(slotId)) >= slot.capacity)
       throw new ConflictException('There are no free places in this slot');
-    if (await this.overlapsConfirmed(userId, slot))
+    if (
+      await hasConfirmedOverlap(
+        this.bookings.manager,
+        userId,
+        slot.startsAt,
+        slot.endsAt,
+      )
+    )
       throw new ConflictException(
         'You have a confirmed booking at the same time',
       );
 
     try {
       const saved = await this.bookings.save(
-        this.bookings.create({ userId, slotId }),
+        this.bookings.create({
+          userId,
+          slotId,
+          slotStartsAt: slot.startsAt,
+          slotEndsAt: slot.endsAt,
+        }),
       );
       return await this.getMine(userId, saved.id);
     } catch (error) {
@@ -150,23 +154,6 @@ export class BookingsService {
       await manager.save(booking);
       return true;
     });
-  }
-
-  private async overlapsConfirmed(
-    userId: string,
-    slot: ScheduleSlot,
-  ): Promise<boolean> {
-    return this.bookings
-      .createQueryBuilder('booking')
-      .innerJoin('booking.slot', 'other')
-      .where("booking.userId = :userId AND booking.status = 'CONFIRMED'", {
-        userId,
-      })
-      .andWhere('other.startsAt < :endsAt AND other.endsAt > :startsAt', {
-        startsAt: slot.startsAt,
-        endsAt: slot.endsAt,
-      })
-      .getExists();
   }
 }
 

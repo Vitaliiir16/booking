@@ -64,7 +64,7 @@ o Повідомлення про нарахування бонусів.
 
 Booking is a web application for a network of sports centres. Visitors browse halls, sections and trainers and filter them by sport, level and age category. Customers book a whole hall or a place in a section, confirm the booking with a simulated payment or a pass, manage their profile and passes, collect loyalty points and receive in-app notifications. Administrators manage centres, halls, trainers, sections, the schedule, pass plans, promotions and customer loyalty cards.
 
-Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator), the profile page with photo and preferred sports, and the public catalogue of centres, halls, trainers, sections and upcoming slots with filters, together with the administrator screens that manage them, and booking: a customer creates a pending booking for a slot, sees the booking history, cancels a pending booking, and pending bookings of started slots are cancelled automatically. A pending booking does not hold a place; confirmation with payment or a pass is not implemented yet. Other features are added module by module, and this README is updated as they are finished.
+Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator), the profile page with photo and preferred sports, and the public catalogue of centres, halls, trainers, sections and upcoming slots with filters, together with the administrator screens that manage them, and booking: a customer creates a pending booking for a slot, sees the booking history, cancels a pending booking, and pending bookings of started slots are cancelled automatically. A pending booking does not hold a place; checkout confirms it for free, with a pass or with a simulated payment. Customers buy, view, use and cancel single-visit, monthly and corporate passes, and administrators manage the pass plans. Other features (loyalty cards and points, notifications and offers, the remaining administrator screens) are added module by module, and this README is updated as they are finished.
 
 ## Technologies
 
@@ -98,19 +98,25 @@ Demo accounts (created by the seed on every start). They have publicly known pas
 
 Open the application through `http://localhost` (not a LAN address): the session cookie is marked `Secure`, which browsers accept only for `localhost` over plain HTTP. Sign-in and registration are limited to 20 attempts per minute per IP address; change the limit with `AUTH_RATE_LIMIT` in `.env`.
 
-Payments in this project are simulated. No real payment provider is used and no card data is collected.
+Payments in this project are simulated. No real payment provider is used and no card data is collected. Limits of the simulation:
+
+- The customer chooses the result of a payment (Approve or Decline); nothing is charged and no money moves.
+- The in-process processor is called while the checkout transaction holds its database locks. That is acceptable for an instant simulator; a real provider would need a different flow (reserve first, confirm after the provider answers).
+- Every declined attempt is stored as a payment row and attempts are not rate limited.
+- A pass purchase has no idempotency key: repeating it while the pass is active answers 409, and a pass cancelled by the customer is not refunded.
+- There is no refund and no payment history screen.
 
 ## Design patterns
 
-State is implemented; the other patterns are planned (their locations will be confirmed when the code is written):
+State, Adapter and Facade are implemented; the other patterns are planned (their locations will be confirmed when the code is written):
 
 | Pattern | Purpose | Location |
 | --- | --- | --- |
 | Strategy | Select price and bonus rules for each loyalty card tier. | `backend/src/loyalty/strategies/` (planned) |
 | State | Control allowed booking status changes and behaviour. | `backend/src/bookings/domain/states/` |
 | Observer | Notify independent handlers about booking, bonus, section and promotion events. | `backend/src/notifications/events/` (planned) |
-| Adapter | Convert the simulated payment processor API to the application's payment interface. | `backend/src/payments/adapters/` (planned) |
-| Facade | Coordinate a single checkout operation through the domain services. | `backend/src/bookings/checkout/checkout.facade.ts` (planned) |
+| Adapter | Convert the simulated payment processor API to the application's payment interface. | `backend/src/payments/adapters/` |
+| Facade | Coordinate a single checkout operation through the domain services. | `backend/src/bookings/checkout/checkout.facade.ts` |
 
 ## Architecture
 
