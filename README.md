@@ -64,7 +64,7 @@ o Повідомлення про нарахування бонусів.
 
 Booking is a web application for a network of sports centres. Visitors browse halls, sections and trainers and filter them by sport, level and age category. Customers book a whole hall or a place in a section, confirm the booking with a simulated payment or a pass, manage their profile and passes, collect loyalty points and receive in-app notifications. Administrators manage centres, halls, trainers, sections, the schedule, pass plans, promotions and customer loyalty cards.
 
-Status: under development. The foundation (Docker Compose stack, database migrations, API health checks, Swagger and the web shell) is in place. Features are added module by module, and this README is updated as they are finished.
+Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator) and the profile page with photo and preferred sports. Other features are added module by module, and this README is updated as they are finished.
 
 ## Technologies
 
@@ -86,6 +86,15 @@ docker compose up --build
 - Health checks: `/api/health` and `/api/ready`
 
 Database migrations are applied automatically when the backend starts, and PostgreSQL data is kept in the `pgdata` Docker volume. Optional settings can be overridden by copying `.env.example` to `.env`; the defaults work without it. If port 3000 is already in use on your machine, set `WEB_PORT` (for example `WEB_PORT=3100`) in `.env` or in the shell, and open the application and API documentation on that port instead.
+
+Demo accounts (created by the seed on every start). They have publicly known passwords and are **not intended for production**: use them only on a local machine, and remove or change them before exposing the application anywhere else. For that reason the web port is published on `127.0.0.1` only, so the application is reachable from this computer but not from the network. Set `WEB_BIND_ADDRESS` in `.env` to change this deliberately.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Administrator | admin@booking.local | Admin12345 |
+| Customer | customer@booking.local | Customer12345 |
+
+Open the application through `http://localhost` (not a LAN address): the session cookie is marked `Secure`, which browsers accept only for `localhost` over plain HTTP. Sign-in and registration are limited to 20 attempts per minute per IP address; change the limit with `AUTH_RATE_LIMIT` in `.env`.
 
 Payments in this project are simulated. No real payment provider is used and no card data is collected.
 

@@ -1,13 +1,31 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { validateEnvironment } from './config/environment.js';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module.js';
+import './auth/auth-types.js';
+import { readEnvironment, validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
     DatabaseModule,
+    AuthenticationModule.forRoot({}),
+    AuthorizationModule.forRoot(),
+    ThrottlerModule.forRootAsync({
+      useFactory: () => [
+        {
+          ttl: 60_000,
+          limit: readEnvironment(process.env).authRateLimitPerMinute,
+        },
+      ],
+    }),
+    UsersModule,
+    AuthModule,
     HealthModule,
   ],
 })

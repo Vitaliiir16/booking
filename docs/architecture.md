@@ -48,6 +48,12 @@ How they work together during checkout:
 5. `Booking.confirm()` delegates to its current `BookingState`; only the pending state allows confirmation.
 6. The loyalty entry is saved, then `DomainEventPublisher` publishes `BookingConfirmed` and `BonusAwarded`; the notification subscriber stores in-app notifications in the same transaction.
 
+## Authentication and authorization
+- Sign-in creates a server-side session stored in PostgreSQL (`sessions` table, token hashed). The browser keeps only an `HttpOnly` cookie; sign-out deletes the session, so a copied cookie stops working.
+- The user is reloaded on every request, so role changes apply immediately. Passwords are hashed with scrypt and checked in constant time.
+- Cross-site state-changing requests are rejected (`SameSite=Lax` cookie plus origin check). Registration and sign-in are rate limited.
+- Routes are closed by default: public ones are marked explicitly, administrator routes use an `AdminPolicy`. Customers only receive their own records.
+
 ## Consistency rules
 - Checkout locks rows in a fixed order (user, slot, booking) to prevent overbooking, double use of a pass and overlapping bookings.
 - PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer.

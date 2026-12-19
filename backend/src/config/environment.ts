@@ -1,5 +1,6 @@
 export interface Environment {
   port: number;
+  authRateLimitPerMinute: number;
   database: {
     host: string;
     port: number;
@@ -18,7 +19,7 @@ export function validateEnvironment(
   if (missing.length > 0) {
     throw new Error(`Missing environment variables: ${missing.join(', ')}`);
   }
-  for (const key of ['PORT', 'DB_PORT']) {
+  for (const key of ['PORT', 'DB_PORT', 'AUTH_RATE_LIMIT']) {
     const value = raw[key];
     if (value !== undefined && !Number.isInteger(Number(value))) {
       throw new Error(`${key} must be an integer`);
@@ -32,6 +33,7 @@ export function readEnvironment(
 ): Environment {
   return {
     port: Number(env.PORT ?? 3001),
+    authRateLimitPerMinute: Number(env.AUTH_RATE_LIMIT ?? 20),
     database: {
       host: env.DB_HOST as string,
       port: Number(env.DB_PORT ?? 5432),
