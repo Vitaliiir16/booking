@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BookingsModule } from '../bookings/bookings.module.js';
 import {
   AdminCentersController,
   AdminHallsController,
@@ -22,6 +23,7 @@ import { TrainersService } from './trainers.service.js';
 
 @Module({
   imports: [
+    BookingsModule,
     TypeOrmModule.forFeature([
       SportsCenter,
       Hall,

@@ -61,7 +61,7 @@ export function AdminSlotsPage() {
                   <AdminRow
                     key={slot.id}
                     title={`${formatDay(slot.startsAt)}, ${formatTimeRange(slot.startsAt, slot.endsAt)}`}
-                    meta={`${slot.sectionName ?? 'Whole hall rental'} · ${slot.hallName}, ${slot.centerName} · ${slot.capacity} ${slot.capacity === 1 ? 'place' : 'places'} · ${formatPrice(slot.priceMinor)}`}
+                    meta={`${slot.sectionName ?? 'Whole hall rental'} · ${slot.hallName}, ${slot.centerName} · ${slot.freePlaces} of ${slot.capacity} ${slot.capacity === 1 ? 'place' : 'places'} free · ${formatPrice(slot.priceMinor)}`}
                     active={slot.active}
                     id={slot.id}
                     endpoint="/admin/slots"

@@ -24,6 +24,7 @@ export function Layout() {
             <NavLink to="/halls">Halls</NavLink>
             <NavLink to="/trainers">Trainers</NavLink>
             <NavLink to="/centers">Centres</NavLink>
+            {user && <NavLink to="/bookings">My bookings</NavLink>}
             {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
           </div>
           <div className="nav-links">

@@ -1,7 +1,9 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CatalogQueryService } from './catalog-query.service.js';
+import { toSlotDtos } from './slot-dtos.js';
 import {
   HallQueryDto,
   SectionQueryDto,
@@ -21,7 +23,10 @@ import {
 @ApiTags('catalog')
 @Controller()
 export class CatalogController {
-  constructor(private readonly catalog: CatalogQueryService) {}
+  constructor(
+    private readonly catalog: CatalogQueryService,
+    private readonly bookings: SlotBookingsService,
+  ) {}
 
   @Get('centers')
   @ApiOkResponse({ type: [CenterDto] })
@@ -89,6 +94,6 @@ export class CatalogController {
       'Upcoming active slots, soonest first, 200 per page (offset query)',
   })
   async slots(@Query() query: SlotQueryDto): Promise<SlotDto[]> {
-    return (await this.catalog.listSlots(query)).map((s) => SlotDto.from(s));
+    return toSlotDtos(await this.catalog.listSlots(query), this.bookings);
   }
 }

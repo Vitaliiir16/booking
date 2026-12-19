@@ -43,6 +43,16 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
+const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: KYIV,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
 export const formatTimeRange = (startsAt: string, endsAt: string) =>
   `${timeFormat.format(new Date(startsAt))}–${timeFormat.format(new Date(endsAt))}`;

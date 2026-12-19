@@ -1,0 +1,77 @@
+import { Link, useParams } from 'react-router';
+import { useBooking, useCancelBooking, type Booking } from '../api/bookings';
+import { FormError } from '../components/FormError';
+import { Loaded } from '../components/Loaded';
+import { statusText } from '../lib/booking';
+import { formatDateTime, formatDay, formatPrice, formatTimeRange } from '../lib/format';
+import { sportName } from '../lib/sports';
+
+export function BookingDetailPage() {
+  const { id = '' } = useParams();
+  const query = useBooking(id);
+
+  return (
+    <Loaded query={query}>
+      {(booking) => (
+        <>
+          <p>
+            <Link to="/bookings">My bookings</Link>
+          </p>
+          <BookingDetails booking={booking} />
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+function BookingDetails({ booking }: { booking: Booking }) {
+  const cancel = useCancelBooking(booking.id);
+  const { slot } = booking;
+
+  return (
+    <>
+      <h1>{slot.sectionName ?? 'Whole hall rental'}</h1>
+      <p className="muted">{sportName(slot.sport)}</p>
+      <dl className="facts">
+        <dt>Status</dt>
+        <dd>{statusText(booking)}</dd>
+        <dt>When</dt>
+        <dd>
+          {formatDay(slot.startsAt)}, {formatTimeRange(slot.startsAt, slot.endsAt)}
+        </dd>
+        <dt>Hall</dt>
+        <dd>
+          <Link to={`/halls/${slot.hallId}`}>{slot.hallName}</Link>, {slot.centerName}
+        </dd>
+        {slot.trainerName && (
+          <>
+            <dt>Trainer</dt>
+            <dd>{slot.trainerName}</dd>
+          </>
+        )}
+        <dt>Price</dt>
+        <dd>{formatPrice(slot.priceMinor)}</dd>
+        <dt>Created</dt>
+        <dd>{formatDateTime(booking.createdAt)}</dd>
+        {booking.cancelledAt && (
+          <>
+            <dt>Cancelled</dt>
+            <dd>{formatDateTime(booking.cancelledAt)}</dd>
+          </>
+        )}
+      </dl>
+      {booking.status === 'PENDING' && (
+        <>
+          <p className="muted">
+            A pending booking does not hold a place. Places are taken only when a booking is confirmed.
+          </p>
+          {!slot.open && <p className="error">This slot can no longer be booked.</p>}
+          <FormError error={cancel.error} />
+          <button type="button" className="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+            {cancel.isPending ? 'Cancelling...' : 'Cancel booking'}
+          </button>
+        </>
+      )}
+    </>
+  );
+}

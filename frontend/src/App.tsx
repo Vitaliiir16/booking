@@ -3,11 +3,13 @@ import { Layout } from './components/Layout';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { RequireAdmin } from './components/RequireAdmin';
 import { RequireAuth } from './components/RequireAuth';
+import { BookingDetailPage } from './pages/BookingDetailPage';
 import { CenterDetailPage } from './pages/CenterDetailPage';
 import { CentersPage } from './pages/CentersPage';
 import { HallDetailPage } from './pages/HallDetailPage';
 import { HallsPage } from './pages/HallsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -37,6 +39,8 @@ export function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="bookings" element={<MyBookingsPage />} />
+          <Route path="bookings/:id" element={<BookingDetailPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="slots" replace />} />

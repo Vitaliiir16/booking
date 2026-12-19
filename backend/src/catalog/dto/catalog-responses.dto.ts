@@ -132,6 +132,8 @@ export class SlotDto {
   startsAt: Date;
   endsAt: Date;
   capacity: number;
+  /** Places not taken by confirmed bookings; pending bookings do not hold a place. */
+  freePlaces: number;
   /** Price in kopiykas (UAH). */
   priceMinor: number;
   active: boolean;
@@ -144,12 +146,13 @@ export class SlotDto {
   trainerId: string | null;
   trainerName: string | null;
 
-  static from(slot: ScheduleSlot): SlotDto {
+  static from(slot: ScheduleSlot, freePlaces: number): SlotDto {
     return {
       id: slot.id,
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       capacity: slot.capacity,
+      freePlaces,
       priceMinor: slot.priceMinor,
       active: slot.active,
       hallId: slot.hallId,

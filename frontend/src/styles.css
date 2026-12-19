@@ -297,6 +297,10 @@ select:disabled {
   flex-shrink: 0;
 }
 
+.row-end button {
+  margin-top: 0.5rem;
+}
+
 .row-block {
   flex-direction: column;
 }

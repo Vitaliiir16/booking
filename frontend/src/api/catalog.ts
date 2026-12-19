@@ -61,6 +61,8 @@ export interface Slot {
   startsAt: string;
   endsAt: string;
   capacity: number;
+  /** Places not taken by confirmed bookings. */
+  freePlaces: number;
   priceMinor: number;
   active: boolean;
   hallId: string;

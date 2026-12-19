@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type { CreateSlotDto, UpdateSlotDto } from './dto/admin-slot.dto.js';
@@ -31,6 +32,7 @@ export class SlotsService {
     private readonly slots: Repository<ScheduleSlot>,
     @InjectRepository(Hall) private readonly halls: Repository<Hall>,
     @InjectRepository(Section) private readonly sections: Repository<Section>,
+    private readonly bookings: SlotBookingsService,
   ) {}
 
   /** Upcoming slots including inactive ones, soonest first, one page at a time. */
@@ -119,7 +121,18 @@ export class SlotsService {
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
-        await this.slots.update({ id }, changes);
+        await this.slots.manager.transaction(async (manager) => {
+          // Capacity may not drop below the confirmed places, and a slot with
+          // confirmed bookings stays active: both checks lock the slot row first.
+          if (dto.active === false)
+            await this.bookings.assertNoUpcomingConfirmed(manager, {
+              by: 'slot',
+              id,
+            });
+          if (dto.capacity !== undefined)
+            await this.bookings.assertCapacityHolds(manager, id, dto.capacity);
+          await manager.update(ScheduleSlot, { id }, changes);
+        });
     } catch (error) {
       return rethrowCatalogConflict(error, 'This slot already exists');
     }

@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import './auth/auth-types.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { readEnvironment, validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -25,9 +27,11 @@ import { UsersModule } from './users/users.module.js';
         },
       ],
     }),
+    ScheduleModule.forRoot(),
     UsersModule,
     AuthModule,
     CatalogModule,
+    BookingsModule,
     HealthModule,
   ],
 })
