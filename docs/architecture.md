@@ -56,7 +56,7 @@ How they work together during checkout:
 
 ## Consistency rules
 - Checkout locks rows in a fixed order (user, slot, booking) to prevent overbooking, double use of a pass and overlapping bookings.
-- PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer.
+- PostgreSQL exclusion constraints prevent overlapping slots in one hall or for one trainer. Creating or re-activating a slot first takes advisory transaction locks on its hall and trainer (sorted order), so two overlapping inserts queue instead of deadlocking.
 - Unique keys prevent duplicates: one active booking per customer and slot, one loyalty entry per booking, one notification per customer and event.
 - Money is stored as integer kopiykas; times as `timestamptz` in UTC.
 
