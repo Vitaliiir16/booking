@@ -6,7 +6,7 @@ export function fundingText(booking: Booking): string | null {
     case 'FREE':
       return 'Free';
     case 'PASS':
-      return 'Pass';
+      return 'Pass (one visit, no payment)';
     case 'PAYMENT':
       return 'Simulated payment';
     case null:

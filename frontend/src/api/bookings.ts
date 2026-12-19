@@ -33,6 +33,8 @@ export interface Booking {
   cancelledAt: string | null;
   funding: Funding | null;
   membershipId: string | null;
+  /** Loyalty points awarded at confirmation; null before. */
+  pointsAwarded: number | null;
   slot: BookingSlot;
 }
 
@@ -71,6 +73,8 @@ export function useCancelBooking(id: string) {
 }
 
 export interface CheckoutInput {
+  /** The price the customer saw in the quote; the server answers 409 if it is different now. */
+  expectedPriceMinor?: number;
   /** Not needed for a free booking. */
   funding?: 'PASS' | 'PAYMENT';
   paymentOutcome?: PaymentOutcome;
@@ -79,14 +83,19 @@ export interface CheckoutInput {
 export function useCheckout(id: string) {
   const queryClient = useQueryClient();
   const refresh = () =>
-    Promise.all(['bookings', 'memberships', 'catalog'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+    Promise.all([
+      ...['bookings', 'memberships', 'catalog', 'quotes'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      // The Loyalty page is usually not open: refetch it now, or it would show the old balance until its refetch ends.
+      queryClient.invalidateQueries({ queryKey: ['loyalty'], refetchType: 'all' }),
+    ]);
   return useMutation({
     mutationFn: (input: CheckoutInput) => apiPost<{ booking: Booking }>(`/bookings/${id}/checkout`, input),
     onSuccess: ({ booking }) => {
       queryClient.setQueryData(['bookings', 'detail', id], booking);
       return refresh();
     },
-    // A decline (402) or a conflict (409): show the booking and the pass as they are now.
+    // A decline (402) or a conflict (409, for example a changed price): show the booking, the pass
+    // and the quote as they are now.
     onError: refresh,
   });
 }

@@ -37,8 +37,9 @@ Booking simulates an online service for a network of sports centres. Visitors br
 5. Checkout calculates the price on the server from the slot price and the loyalty card:
    - Standard: full price, +10 points.
    - Premium: places in swimming sections are free, other bookings full price, +15 points.
-   - Corporate: 15% discount, +20 points.
-6. Checkout funding: free (price 0), an active pass (section places only), or a simulated payment that the customer approves or declines. A declined payment keeps the booking Pending.
+   - Corporate: 15% discount rounded to the kopiyka, +20 points.
+6. Checkout funding: free (price 0), an active pass (section places only), or a simulated payment that the customer approves or declines. A declined payment keeps the booking Pending. A booking paid with a pass needs no money, one visit of the pass is used.
+   The customer confirms the price shown in the quote; if the price has changed since (the slot price or the card), checkout answers 409 and takes nothing until the customer confirms the new price.
 7. Points are added once per confirmed booking, including free and pass-funded ones. Points are collected, not spent.
 8. Only Pending bookings can be cancelled. A Pending booking whose slot has started is cancelled automatically.
 9. Passes: single visit (1 visit, 30 days), monthly (unlimited, 30 days), corporate (unlimited, 90 days, company name required). A customer can hold one active pass. A visit is used only when a booking is confirmed.

@@ -7,6 +7,7 @@ const SECTIONS = [
   ['sections', 'Sections'],
   ['slots', 'Slots'],
   ['plans', 'Passes'],
+  ['customers', 'Customers'],
 ] as const;
 
 export function AdminLayout() {

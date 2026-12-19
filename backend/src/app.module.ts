@@ -11,6 +11,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { readEnvironment, validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { LoyaltyModule } from './loyalty/loyalty.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module.js';
     CatalogModule,
     BookingsModule,
     MembershipsModule,
+    LoyaltyModule,
     HealthModule,
   ],
 })

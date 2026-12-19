@@ -9,6 +9,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository, type EntityManager } from 'typeorm';
 import type { ScheduleSlot } from '../../catalog/schedule-slot.entity.js';
+import { LoyaltyService } from '../../loyalty/loyalty.service.js';
+import { PricingService } from '../../loyalty/pricing.service.js';
 import type { Membership } from '../../memberships/membership.entity.js';
 import { MembershipsService } from '../../memberships/memberships.service.js';
 import type { Payment } from '../../payments/payment.entity.js';
@@ -18,10 +20,12 @@ import {
 } from '../../payments/payment-gateway.js';
 import { PaymentsService } from '../../payments/payments.service.js';
 import { lockUser } from '../../users/lock-user.js';
+import { UsersService } from '../../users/users.service.js';
 import { Booking } from '../booking.entity.js';
 import type { Funding } from '../booking-enums.js';
 import { BookingsService } from '../bookings.service.js';
 import type { CheckoutDto } from '../dto/checkout.dto.js';
+import { QuoteDto } from '../dto/quote.dto.js';
 import { hasConfirmedOverlap } from '../overlap.js';
 import { SlotBookingsService } from '../slot-bookings.service.js';
 import { assertBookable } from '../slot-rules.js';
@@ -44,9 +48,10 @@ interface Funded {
 
 /**
  * Facade pattern: one call hides everything a checkout needs: the lock order, the
- * re-check of the slot and its places, the price, the pass or the payment gateway
- * (Adapter), and the booking State transition. Either all of it is saved, or, when the
- * simulated payment is declined, only the declined attempt is.
+ * re-check of the slot and its places, the price and bonus points of the customer's card
+ * (Strategy), the pass or the payment gateway (Adapter), the booking State transition and
+ * the loyalty award. Either all of it is saved, or, when the simulated payment is
+ * declined, only the declined attempt is.
  *
  * Lock order (user -> slot -> booking -> membership) is the same everywhere, so
  * parallel checkouts, cancellations, expiry and admin changes cannot deadlock.
@@ -60,7 +65,26 @@ export class CheckoutFacade {
     private readonly memberships: MembershipsService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly payments: PaymentsService,
+    private readonly pricing: PricingService,
+    private readonly loyalty: LoyaltyService,
+    private readonly users: UsersService,
   ) {}
+
+  /**
+   * What checkout would charge and award right now. Advisory: it reads the card without a
+   * lock, so checkout calculates again under the user lock and its answer is the one that counts.
+   */
+  async quote(userId: string, bookingId: string): Promise<QuoteDto> {
+    const booking = await this.bookingsService.getMine(userId, bookingId);
+    if (booking.status !== 'PENDING')
+      throw new ConflictException('Only a pending booking has a quote');
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+    return QuoteDto.from(
+      user.loyaltyTier,
+      this.pricing.quote(user.loyaltyTier, booking.slot),
+    );
+  }
 
   /**
    * Confirms the user's own PENDING booking. Repeating the call for a confirmed booking
@@ -105,7 +129,9 @@ export class CheckoutFacade {
     slotId: string,
     request: CheckoutDto,
   ): Promise<Confirmation> {
-    await lockUser(manager, userId);
+    // The card is read from the locked user row: an admin changing it waits for this
+    // transaction, so the booking is priced and rewarded by exactly one tier.
+    const { loyaltyTier } = await lockUser(manager, userId);
     const slot = await this.slotBookings.lockSlotWithParents(manager, slotId);
     const booking = await manager.findOne(Booking, {
       where: { id: bookingId, userId },
@@ -135,7 +161,15 @@ export class CheckoutFacade {
         'You have a confirmed booking at the same time',
       );
 
-    const { priceMinor, pointsAwarded } = this.quote(slot);
+    const { priceMinor, pointsAwarded } = this.pricing.quote(loyaltyTier, slot);
+    // The customer confirms the amount they saw. Checked before any pass visit or payment.
+    if (
+      request.expectedPriceMinor !== undefined &&
+      request.expectedPriceMinor !== priceMinor
+    )
+      throw new ConflictException(
+        `The price has changed to ${(priceMinor / 100).toFixed(2)} UAH. Check it and confirm again.`,
+      );
     const { funding, pass } = await this.chooseFunding(
       manager,
       userId,
@@ -173,18 +207,15 @@ export class CheckoutFacade {
       if (result.status === 'DECLINED') return { outcome: 'DECLINED', payment };
     }
     await manager.save(booking);
+    // Same transaction as the confirmation: the booking is never confirmed without its
+    // points, and the unique ledger row makes a second award impossible.
+    await this.loyalty.award(manager, {
+      userId,
+      bookingId,
+      points: pointsAwarded,
+      tier: loyaltyTier,
+    });
     return { outcome: 'CONFIRMED', payment };
-  }
-
-  /**
-   * The price is always calculated here, never taken from the client. Loyalty (M06) will
-   * replace this with the tier pricing strategy, which also returns the bonus points.
-   */
-  private quote(slot: ScheduleSlot): {
-    priceMinor: number;
-    pointsAwarded: number;
-  } {
-    return { priceMinor: slot.priceMinor, pointsAwarded: 0 };
   }
 
   private async chooseFunding(

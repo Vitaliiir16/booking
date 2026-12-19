@@ -34,7 +34,7 @@ export class BookingDto {
   funding: Funding | null;
   /** The pass that paid, only with funding PASS. */
   membershipId: string | null;
-  /** Loyalty points awarded at confirmation; always 0 until the loyalty module exists. */
+  /** Loyalty points awarded at confirmation (the card tier decides how many); null before. */
   pointsAwarded: number | null;
   slot: BookingSlotDto;
 

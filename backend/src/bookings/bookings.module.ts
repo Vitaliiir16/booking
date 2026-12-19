@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
+import { LoyaltyModule } from '../loyalty/loyalty.module.js';
 import { MembershipsModule } from '../memberships/memberships.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { UsersModule } from '../users/users.module.js';
 import { BookingExpiryJob } from './booking-expiry.job.js';
 import { Booking } from './booking.entity.js';
 import { BookingsController } from './bookings.controller.js';
@@ -16,6 +18,8 @@ import { SlotBookingsService } from './slot-bookings.service.js';
     TypeOrmModule.forFeature([Booking, ScheduleSlot]),
     PaymentsModule,
     MembershipsModule,
+    LoyaltyModule,
+    UsersModule,
   ],
   controllers: [BookingsController],
   providers: [
