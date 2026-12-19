@@ -78,3 +78,15 @@ export function kyivLocalToIso(local: string): string {
   const firstGuess = wallAsUtc - kyivOffsetMinutes(wallAsUtc) * 60_000;
   return new Date(wallAsUtc - kyivOffsetMinutes(firstGuess) * 60_000).toISOString();
 }
+
+const kyivLocalFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: KYIV,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** The reverse of kyivLocalToIso: a datetime-local value ("2026-12-21T18:00") in Europe/Kyiv. */
+export const isoToKyivLocal = (iso: string): string => kyivLocalFormat.format(new Date(iso)).replace(' ', 'T');

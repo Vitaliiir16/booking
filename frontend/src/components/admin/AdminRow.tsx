@@ -12,6 +12,7 @@ export function AdminRow({
   active,
   id,
   endpoint,
+  actions,
   children,
 }: {
   title: ReactNode;
@@ -20,6 +21,8 @@ export function AdminRow({
   id: string;
   /** Admin collection path, for example /admin/halls. */
   endpoint: string;
+  /** Extra buttons next to Deactivate, for example Announce. */
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const toggle = useAdminUpdate<unknown>(endpoint);
@@ -31,14 +34,17 @@ export function AdminRow({
           {!active && <span className="status-off"> · Inactive</span>}
           <div className="muted">{meta}</div>
         </div>
-        <button
-          type="button"
-          className="secondary"
-          disabled={toggle.isPending}
-          onClick={() => toggle.mutate({ id, changes: { active: !active } })}
-        >
-          {active ? 'Deactivate' : 'Activate'}
-        </button>
+        <div className="row-actions">
+          {actions}
+          <button
+            type="button"
+            className="secondary"
+            disabled={toggle.isPending}
+            onClick={() => toggle.mutate({ id, changes: { active: !active } })}
+          >
+            {active ? 'Deactivate' : 'Activate'}
+          </button>
+        </div>
       </div>
       <FormError error={toggle.error} />
       {children && (

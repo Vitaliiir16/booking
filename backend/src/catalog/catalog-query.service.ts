@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { Sport } from '../common/sport.js';
 import { Repository, type SelectQueryBuilder } from 'typeorm';
 import {
   SLOT_PAGE_SIZE,
@@ -102,6 +103,24 @@ export class CatalogQueryService {
         centerId: filters.centerId,
       });
     return query.orderBy('section.name', 'ASC').getMany();
+  }
+
+  /**
+   * Sections an administrator announced since `since`, still bookable (whole chain active),
+   * for the given sports; newest first. Feeds the Offers page.
+   */
+  listAnnouncedSections(
+    sports: Sport[],
+    since: Date,
+    limit: number,
+  ): Promise<Section[]> {
+    return this.activeSections()
+      .andWhere('section.publishedAt >= :since', { since })
+      .andWhere('section.sport = ANY (:sports)', { sports })
+      .orderBy('section.publishedAt', 'DESC')
+      .addOrderBy('section.id', 'ASC')
+      .limit(limit)
+      .getMany();
   }
 
   async getSection(id: string): Promise<Section> {

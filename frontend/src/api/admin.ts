@@ -3,6 +3,7 @@ import { withQuery, type Center, type Hall, type Section, type Slot, type SlotFi
 import type { UserProfile } from './auth';
 import { apiGet, apiPatch, apiPost } from './client';
 import type { MembershipPlan } from './memberships';
+import type { Promotion } from './offers';
 
 const adminList = <T>(name: string, path: string) => ({
   queryKey: ['admin', name],
@@ -15,6 +16,7 @@ export const useAdminTrainers = () => useQuery(adminList<Trainer[]>('trainers', 
 export const useAdminSections = () => useQuery(adminList<Section[]>('sections', '/admin/sections'));
 export const useAdminCustomers = () => useQuery(adminList<UserProfile[]>('customers', '/admin/users'));
 export const useAdminPlans = () => useQuery(adminList<MembershipPlan[]>('plans', '/admin/membership-plans'));
+export const useAdminPromotions = () => useQuery(adminList<Promotion[]>('promotions', '/admin/promotions'));
 export const useAdminSlots = (filters: SlotFilters) =>
   useQuery({
     queryKey: ['admin', 'slots', filters],
@@ -28,6 +30,7 @@ function useInvalidateCatalog() {
       queryClient.invalidateQueries({ queryKey: ['admin'] }),
       queryClient.invalidateQueries({ queryKey: ['catalog'] }),
       queryClient.invalidateQueries({ queryKey: ['plans'] }),
+      queryClient.invalidateQueries({ queryKey: ['offers'] }),
     ]);
 }
 
@@ -45,5 +48,16 @@ export function useAdminUpdate<T>(path: string) {
     mutationFn: ({ id, changes }: { id: string; changes: Record<string, unknown> }) =>
       apiPatch<T>(`${path}/${id}`, changes),
     onSuccess: invalidate,
+  });
+}
+
+/** Announces a section or promotion once: the server notifies the matching customers. */
+export function useAdminPublish(path: string) {
+  const invalidate = useInvalidateCatalog();
+  return useMutation({
+    mutationFn: (id: string) => apiPost<unknown>(`${path}/${id}/publish`),
+    onSuccess: invalidate,
+    // A repeated announcement answers 409: show the list as it is now.
+    onError: invalidate,
   });
 }

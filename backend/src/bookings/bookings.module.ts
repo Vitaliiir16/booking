@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleSlot } from '../catalog/schedule-slot.entity.js';
+import { EventsModule } from '../events/events.module.js';
 import { LoyaltyModule } from '../loyalty/loyalty.module.js';
 import { MembershipsModule } from '../memberships/memberships.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
@@ -20,6 +21,7 @@ import { SlotBookingsService } from './slot-bookings.service.js';
     MembershipsModule,
     LoyaltyModule,
     UsersModule,
+    EventsModule,
   ],
   controllers: [BookingsController],
   providers: [

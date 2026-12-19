@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookingsModule } from '../bookings/bookings.module.js';
+import { EventsModule } from '../events/events.module.js';
 import {
   AdminCentersController,
   AdminHallsController,
@@ -24,6 +25,7 @@ import { TrainersService } from './trainers.service.js';
 @Module({
   imports: [
     BookingsModule,
+    EventsModule,
     TypeOrmModule.forFeature([
       SportsCenter,
       Hall,
@@ -48,5 +50,6 @@ import { TrainersService } from './trainers.service.js';
     SectionsService,
     SlotsService,
   ],
+  exports: [CatalogQueryService],
 })
 export class CatalogModule {}

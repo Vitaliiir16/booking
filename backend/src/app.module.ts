@@ -13,6 +13,8 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoyaltyModule } from './loyalty/loyalty.module.js';
 import { MembershipsModule } from './memberships/memberships.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { PromotionsModule } from './promotions/promotions.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -36,6 +38,8 @@ import { UsersModule } from './users/users.module.js';
     BookingsModule,
     MembershipsModule,
     LoyaltyModule,
+    NotificationsModule,
+    PromotionsModule,
     HealthModule,
   ],
 })

@@ -4,7 +4,8 @@ import type { Section } from '../../api/catalog';
 import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
-import { AGE_CATEGORIES, LEVELS, labelOf, type AgeCategory, type Level } from '../../lib/format';
+import { PublishButton } from '../../components/admin/PublishButton';
+import { AGE_CATEGORIES, LEVELS, formatDateTime, labelOf, type AgeCategory, type Level } from '../../lib/format';
 import { sportName } from '../../lib/sports';
 
 export function AdminSectionsPage() {
@@ -13,6 +14,10 @@ export function AdminSectionsPage() {
   return (
     <section>
       <h2>Sections</h2>
+      <p className="hint">
+        Announcing is a one-time notice: customers who prefer the sport get a notification and see the section under Offers.
+        It does not change who can see the section in the catalogue; only Active does.
+      </p>
       <AddPanel title="Add section">
         <SectionForm />
       </AddPanel>
@@ -23,10 +28,15 @@ export function AdminSectionsPage() {
               <AdminRow
                 key={section.id}
                 title={section.name}
-                meta={`${sportName(section.sport)} · ${labelOf(LEVELS, section.level)} · ${labelOf(AGE_CATEGORIES, section.ageCategory)} · ${section.hallName}, ${section.centerName} · ${section.trainerName}`}
+                meta={`${sportName(section.sport)} · ${labelOf(LEVELS, section.level)} · ${labelOf(AGE_CATEGORIES, section.ageCategory)} · ${section.hallName}, ${section.centerName} · ${section.trainerName} · ${section.publishedAt ? `Announced ${formatDateTime(section.publishedAt)}` : 'Not announced'}`}
                 active={section.active}
                 id={section.id}
                 endpoint="/admin/sections"
+                actions={
+                  !section.publishedAt && section.active ? (
+                    <PublishButton endpoint="/admin/sections" id={section.id} />
+                  ) : null
+                }
               >
                 <SectionForm section={section} />
               </AdminRow>

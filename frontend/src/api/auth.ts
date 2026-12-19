@@ -71,7 +71,11 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (changes: ProfileChanges) => apiPatch<UserProfile>('/users/me', changes),
-    onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(ME_KEY, user);
+      // Offers are chosen by the preferred sports, so they may be different now.
+      return queryClient.invalidateQueries({ queryKey: ['offers'] });
+    },
   });
 }
 

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -176,6 +177,22 @@ export class AdminSectionsController {
     @Body() dto: UpdateSectionDto,
   ): Promise<SectionDto> {
     return SectionDto.from(await this.sections.update(id, dto));
+  }
+
+  @Can(AdminPolicy, 'manage')
+  @Post(':id/publish')
+  @HttpCode(200)
+  @ApiOkResponse({
+    type: SectionDto,
+    description:
+      'Announces the section once: customers who prefer its sport get a notification and it is listed under Offers. This does not change its visibility in the catalogue (only active does)',
+  })
+  @ApiNotFoundResponse({ description: 'Section not found' })
+  @ApiConflictResponse({
+    description: 'Already announced, or the section is not active',
+  })
+  async publish(@Param('id', ParseUUIDPipe) id: string): Promise<SectionDto> {
+    return SectionDto.from(await this.sections.publish(id));
   }
 }
 

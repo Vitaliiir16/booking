@@ -44,6 +44,8 @@ export interface Section {
   level: Level;
   ageCategory: AgeCategory;
   active: boolean;
+  /** When the section was announced to customers; null if it was not. */
+  publishedAt: string | null;
   hallId: string;
   hallName: string;
   centerId: string;

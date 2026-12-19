@@ -48,6 +48,10 @@ export class Section {
   @Column({ type: 'boolean', default: true })
   active: boolean;
 
+  /** When an administrator announced the section to customers; null = not announced. */
+  @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
+  publishedAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
