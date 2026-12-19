@@ -5,13 +5,15 @@ export function Pager({
   page,
   count,
   onPage,
+  pageSize = SLOT_PAGE_SIZE,
 }: {
   page: number;
   /** Number of rows on the current page; a full page means a next one may exist. */
   count: number;
   onPage: (page: number) => void;
+  pageSize?: number;
 }) {
-  const hasNext = count >= SLOT_PAGE_SIZE;
+  const hasNext = count >= pageSize;
   if (page === 0 && !hasNext) return null;
   return (
     <nav className="pager" aria-label="Pages">

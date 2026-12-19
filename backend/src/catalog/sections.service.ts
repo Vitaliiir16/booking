@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type {
@@ -23,6 +24,7 @@ export class SectionsService {
     @InjectRepository(Section) private readonly sections: Repository<Section>,
     @InjectRepository(Hall) private readonly halls: Repository<Hall>,
     @InjectRepository(Trainer) private readonly trainers: Repository<Trainer>,
+    private readonly bookings: SlotBookingsService,
   ) {}
 
   /** Every section, including inactive ones. */
@@ -67,7 +69,14 @@ export class SectionsService {
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
-        await this.sections.update({ id }, changes);
+        await this.sections.manager.transaction(async (manager) => {
+          if (dto.active === false)
+            await this.bookings.assertNoUpcomingConfirmed(manager, {
+              by: 'section',
+              id,
+            });
+          await manager.update(Section, { id }, changes);
+        });
     } catch (error) {
       return rethrowCatalogConflict(error, DUPLICATE);
     }

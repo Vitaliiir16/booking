@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SLOT_PAGE_SIZE, useSlots, type Slot } from '../api/catalog';
 import { formatDay, formatPrice, formatTimeRange } from '../lib/format';
+import { BookSlotButton } from './BookSlotButton';
 import { Loaded } from './Loaded';
 import { Pager } from './Pager';
 
@@ -73,8 +74,14 @@ function SlotRow({ slot, showSection }: { slot: Slot; showSection: boolean }) {
       </div>
       <div className="row-end">
         <div>{formatPrice(slot.priceMinor)}</div>
-        <div className="muted">{slot.sectionId ? `${slot.capacity} places` : 'Exclusive use'}</div>
+        <div className="muted">{availability(slot)}</div>
+        <BookSlotButton slot={slot} />
       </div>
     </li>
   );
+}
+
+function availability(slot: Slot): string {
+  if (!slot.sectionId) return slot.freePlaces === 0 ? 'Already rented' : 'Exclusive use';
+  return `${slot.freePlaces} of ${slot.capacity} places free`;
 }

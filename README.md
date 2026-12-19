@@ -64,7 +64,7 @@ o Повідомлення про нарахування бонусів.
 
 Booking is a web application for a network of sports centres. Visitors browse halls, sections and trainers and filter them by sport, level and age category. Customers book a whole hall or a place in a section, confirm the booking with a simulated payment or a pass, manage their profile and passes, collect loyalty points and receive in-app notifications. Administrators manage centres, halls, trainers, sections, the schedule, pass plans, promotions and customer loyalty cards.
 
-Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator), the profile page with photo and preferred sports, and the public catalogue of centres, halls, trainers, sections and upcoming slots with filters, together with the administrator screens that manage them. Other features are added module by module, and this README is updated as they are finished.
+Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator), the profile page with photo and preferred sports, and the public catalogue of centres, halls, trainers, sections and upcoming slots with filters, together with the administrator screens that manage them, and booking: a customer creates a pending booking for a slot, sees the booking history, cancels a pending booking, and pending bookings of started slots are cancelled automatically. A pending booking does not hold a place; confirmation with payment or a pass is not implemented yet. Other features are added module by module, and this README is updated as they are finished.
 
 ## Technologies
 
@@ -102,12 +102,12 @@ Payments in this project are simulated. No real payment provider is used and no 
 
 ## Design patterns
 
-Planned implementations (locations will be confirmed when the code is written):
+State is implemented; the other patterns are planned (their locations will be confirmed when the code is written):
 
 | Pattern | Purpose | Location |
 | --- | --- | --- |
 | Strategy | Select price and bonus rules for each loyalty card tier. | `backend/src/loyalty/strategies/` (planned) |
-| State | Control allowed booking status changes and behaviour. | `backend/src/bookings/domain/states/` (planned) |
+| State | Control allowed booking status changes and behaviour. | `backend/src/bookings/domain/states/` |
 | Observer | Notify independent handlers about booking, bonus, section and promotion events. | `backend/src/notifications/events/` (planned) |
 | Adapter | Convert the simulated payment processor API to the application's payment interface. | `backend/src/payments/adapters/` (planned) |
 | Facade | Coordinate a single checkout operation through the domain services. | `backend/src/bookings/checkout/checkout.facade.ts` (planned) |

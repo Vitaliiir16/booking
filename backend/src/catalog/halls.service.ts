@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type { CreateHallDto, UpdateHallDto } from './dto/admin-hall.dto.js';
@@ -17,6 +18,7 @@ export class HallsService {
     @InjectRepository(Hall) private readonly halls: Repository<Hall>,
     @InjectRepository(SportsCenter)
     private readonly centers: Repository<SportsCenter>,
+    private readonly bookings: SlotBookingsService,
   ) {}
 
   /** Every hall, including inactive ones. */
@@ -47,7 +49,14 @@ export class HallsService {
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
-        await this.halls.update({ id }, changes);
+        await this.halls.manager.transaction(async (manager) => {
+          if (dto.active === false)
+            await this.bookings.assertNoUpcomingConfirmed(manager, {
+              by: 'hall',
+              id,
+            });
+          await manager.update(Hall, { id }, changes);
+        });
     } catch (error) {
       return rethrowCatalogConflict(
         error,

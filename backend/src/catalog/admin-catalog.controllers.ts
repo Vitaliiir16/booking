@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AdminPolicy } from '../auth/admin.policy.js';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { CentersService } from './centers.service.js';
 import { CreateCenterDto, UpdateCenterDto } from './dto/admin-center.dto.js';
 import { CreateHallDto, UpdateHallDto } from './dto/admin-hall.dto.js';
@@ -35,6 +36,7 @@ import {
 } from './dto/catalog-responses.dto.js';
 import { HallsService } from './halls.service.js';
 import { SectionsService } from './sections.service.js';
+import { toSlotDto, toSlotDtos } from './slot-dtos.js';
 import { SlotsService } from './slots.service.js';
 import { TrainersService } from './trainers.service.js';
 
@@ -181,7 +183,10 @@ export class AdminSectionsController {
 @ApiForbiddenResponse({ description: 'Administrator role required' })
 @Controller('admin/slots')
 export class AdminSlotsController {
-  constructor(private readonly slots: SlotsService) {}
+  constructor(
+    private readonly slots: SlotsService,
+    private readonly bookings: SlotBookingsService,
+  ) {}
 
   @Can(AdminPolicy, 'manage')
   @Get()
@@ -191,7 +196,7 @@ export class AdminSlotsController {
       'Upcoming slots including inactive ones, 200 per page (offset query)',
   })
   async list(@Query() query: SlotQueryDto): Promise<SlotDto[]> {
-    return (await this.slots.list(query)).map((s) => SlotDto.from(s));
+    return toSlotDtos(await this.slots.list(query), this.bookings);
   }
 
   @Can(AdminPolicy, 'manage')
@@ -205,18 +210,21 @@ export class AdminSlotsController {
     description: 'Overlaps an active slot of the same hall or trainer',
   })
   async create(@Body() dto: CreateSlotDto): Promise<SlotDto> {
-    return SlotDto.from(await this.slots.create(dto));
+    return toSlotDto(await this.slots.create(dto), this.bookings);
   }
 
   @Can(AdminPolicy, 'manage')
   @Patch(':id')
   @ApiOkResponse({ type: SlotDto, description: 'active=false deactivates' })
   @ApiNotFoundResponse({ description: 'Slot not found' })
-  @ApiConflictResponse({ description: 'Reactivating would create an overlap' })
+  @ApiConflictResponse({
+    description:
+      'Reactivating would create an overlap; deactivating or lowering the capacity would break confirmed bookings',
+  })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSlotDto,
   ): Promise<SlotDto> {
-    return SlotDto.from(await this.slots.update(id, dto));
+    return toSlotDto(await this.slots.update(id, dto), this.bookings);
   }
 }

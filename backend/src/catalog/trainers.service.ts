@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { SlotBookingsService } from '../bookings/slot-bookings.service.js';
 import { definedOnly } from '../common/dto-helpers.js';
 import { rethrowCatalogConflict } from './catalog-db-errors.js';
 import type {
@@ -13,6 +14,7 @@ import { Trainer } from './trainer.entity.js';
 export class TrainersService {
   constructor(
     @InjectRepository(Trainer) private readonly trainers: Repository<Trainer>,
+    private readonly bookings: SlotBookingsService,
   ) {}
 
   /** Every trainer, including inactive ones. */
@@ -33,7 +35,14 @@ export class TrainersService {
     const changes = definedOnly(dto);
     try {
       if (Object.keys(changes).length > 0)
-        await this.trainers.update({ id }, changes);
+        await this.trainers.manager.transaction(async (manager) => {
+          if (dto.active === false)
+            await this.bookings.assertNoUpcomingConfirmed(manager, {
+              by: 'trainer',
+              id,
+            });
+          await manager.update(Trainer, { id }, changes);
+        });
     } catch (error) {
       return rethrowCatalogConflict(error, 'A trainer with this name exists');
     }
