@@ -2,6 +2,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { DataSource } from 'typeorm';
 import { readEnvironment, validateEnvironment } from '../config/environment.js';
 import { buildDataSourceOptions } from './data-source-options.js';
+import { seedCatalog } from './seed-catalog.js';
 
 // Local demo accounts. Change these passwords before exposing the application.
 const DEMO_USERS = [
@@ -38,6 +39,7 @@ try {
       [user.email, await hasher.hash(user.password), user.role, user.name],
     );
   }
+  await seedCatalog(dataSource);
   console.log('Seed data is in place');
 } finally {
   await dataSource.destroy();

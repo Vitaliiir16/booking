@@ -1,21 +1,52 @@
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
+import { AdminLayout } from './components/admin/AdminLayout';
+import { RequireAdmin } from './components/RequireAdmin';
 import { RequireAuth } from './components/RequireAuth';
-import { HomePage } from './pages/HomePage';
+import { CenterDetailPage } from './pages/CenterDetailPage';
+import { CentersPage } from './pages/CentersPage';
+import { HallDetailPage } from './pages/HallDetailPage';
+import { HallsPage } from './pages/HallsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { SectionDetailPage } from './pages/SectionDetailPage';
+import { SectionsPage } from './pages/SectionsPage';
+import { TrainerDetailPage } from './pages/TrainerDetailPage';
+import { TrainersPage } from './pages/TrainersPage';
+import { AdminCentersPage } from './pages/admin/AdminCentersPage';
+import { AdminHallsPage } from './pages/admin/AdminHallsPage';
+import { AdminSectionsPage } from './pages/admin/AdminSectionsPage';
+import { AdminSlotsPage } from './pages/admin/AdminSlotsPage';
+import { AdminTrainersPage } from './pages/admin/AdminTrainersPage';
 
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<SectionsPage />} />
+        <Route path="sections/:id" element={<SectionDetailPage />} />
+        <Route path="halls" element={<HallsPage />} />
+        <Route path="halls/:id" element={<HallDetailPage />} />
+        <Route path="trainers" element={<TrainersPage />} />
+        <Route path="trainers/:id" element={<TrainerDetailPage />} />
+        <Route path="centers" element={<CentersPage />} />
+        <Route path="centers/:id" element={<CenterDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
           <Route path="profile" element={<ProfilePage />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="admin" element={<AdminLayout />}>
+              <Route index element={<Navigate to="slots" replace />} />
+              <Route path="centers" element={<AdminCentersPage />} />
+              <Route path="halls" element={<AdminHallsPage />} />
+              <Route path="trainers" element={<AdminTrainersPage />} />
+              <Route path="sections" element={<AdminSectionsPage />} />
+              <Route path="slots" element={<AdminSlotsPage />} />
+            </Route>
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

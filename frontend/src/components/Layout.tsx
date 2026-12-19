@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useCurrentUser, useLogout } from '../api/auth';
 
 export function Layout() {
@@ -17,6 +17,15 @@ export function Layout() {
           <Link to="/" className="brand">
             Booking
           </Link>
+          <div className="nav-links">
+            <NavLink to="/" end>
+              Sections
+            </NavLink>
+            <NavLink to="/halls">Halls</NavLink>
+            <NavLink to="/trainers">Trainers</NavLink>
+            <NavLink to="/centers">Centres</NavLink>
+            {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
+          </div>
           <div className="nav-links">
             {user ? (
               <>

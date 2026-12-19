@@ -64,7 +64,7 @@ o Повідомлення про нарахування бонусів.
 
 Booking is a web application for a network of sports centres. Visitors browse halls, sections and trainers and filter them by sport, level and age category. Customers book a whole hall or a place in a section, confirm the booking with a simulated payment or a pass, manage their profile and passes, collect loyalty points and receive in-app notifications. Administrators manage centres, halls, trainers, sections, the schedule, pass plans, promotions and customer loyalty cards.
 
-Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator) and the profile page with photo and preferred sports. Other features are added module by module, and this README is updated as they are finished.
+Status: under development. Implemented so far: the Docker Compose stack, database migrations, API health checks, Swagger, registration, sign-in and sign-out with server-side sessions, role-based access (customer and administrator), the profile page with photo and preferred sports, and the public catalogue of centres, halls, trainers, sections and upcoming slots with filters, together with the administrator screens that manage them. Other features are added module by module, and this README is updated as they are finished.
 
 ## Technologies
 
@@ -86,6 +86,8 @@ docker compose up --build
 - Health checks: `/api/health` and `/api/ready`
 
 Database migrations are applied automatically when the backend starts, and PostgreSQL data is kept in the `pgdata` Docker volume. Optional settings can be overridden by copying `.env.example` to `.env`; the defaults work without it. If port 3000 is already in use on your machine, set `WEB_PORT` (for example `WEB_PORT=3100`) in `.env` or in the shell, and open the application and API documentation on that port instead.
+
+The seed also adds a demo catalogue (three centres, halls, trainers, sections and schedule slots for the next 14 days). It runs on every start and does not create duplicates.
 
 Demo accounts (created by the seed on every start). They have publicly known passwords and are **not intended for production**: use them only on a local machine, and remove or change them before exposing the application anywhere else. For that reason the web port is published on `127.0.0.1` only, so the application is reachable from this computer but not from the network. Set `WEB_BIND_ADDRESS` in `.env` to change this deliberately.
 

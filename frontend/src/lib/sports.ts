@@ -8,3 +8,6 @@ export const SPORTS = [
 ] as const;
 
 export type Sport = (typeof SPORTS)[number]['value'];
+
+export const sportName = (sport: Sport) =>
+  SPORTS.find((option) => option.value === sport)?.label ?? sport;
