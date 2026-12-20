@@ -18,6 +18,14 @@ export class User {
   @Column({ name: 'password_hash', type: 'text', select: false })
   passwordHash: string;
 
+  /**
+   * Counts password changes and resets. A session stores the number it was created with and
+   * only works while it is still equal, so no session outlives the credentials it came from.
+   * Never part of a DTO.
+   */
+  @Column({ name: 'credentials_version', type: 'integer', default: 0 })
+  credentialsVersion: number;
+
   @Column({ type: 'varchar', length: 16, default: 'CUSTOMER' })
   role: UserRole;
 

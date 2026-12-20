@@ -22,6 +22,19 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message);
 }
 
+type UnauthorizedHandler = () => void;
+let onUnauthorized: UnauthorizedHandler | undefined;
+
+/** Called when a protected endpoint answers 401: the session this tab relied on has ended. */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler) {
+  onUnauthorized = handler;
+}
+
+// The sign-in, registration, reset and sign-out endpoints answer 401 for ordinary reasons (a wrong
+// password, a wrong recovery key, no session to end). That is their answer, not an ended session.
+// `/users/me` is how the app asks who is signed in; its 401 means "nobody" and is read by its own query.
+const isSessionProbe = (path: string) => path.startsWith('/auth/') || path === '/users/me';
+
 async function request<T>(
   method: string,
   path: string,
@@ -43,6 +56,7 @@ async function request<T>(
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again');
   }
+  if (response.status === 401 && !isSessionProbe(path)) onUnauthorized?.();
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

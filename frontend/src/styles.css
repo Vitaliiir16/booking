@@ -1142,3 +1142,64 @@ table.data td:first-child {
     transition: none !important;
   }
 }
+
+/* ---------- account security ---------- */
+
+.notice {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+}
+
+.banner {
+  margin: var(--s3) 0 0;
+}
+
+.security-form {
+  margin-top: var(--s8);
+}
+
+.security-form h3 {
+  margin: 0;
+}
+
+.recovery-panel {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s8);
+}
+
+.recovery-panel h1,
+.recovery-panel h3,
+.recovery-panel p {
+  margin: 0;
+}
+
+.recovery-key-label {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.recovery-key {
+  display: block;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.recovery-notes {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding-left: var(--s5);
+  color: var(--text-2);
+  font-size: 0.875rem;
+}

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { EntityManager, QueryFailedError, Repository } from 'typeorm';
 import { containsPattern } from '../common/search.js';
 import {
   USER_PAGE_SIZE,
@@ -36,12 +36,43 @@ export class UsersService {
     return this.users.findOneBy({ id });
   }
 
+  /** The account with its password hash; the e-mail is matched the way the unique index sees it. */
   findCredentials(email: string): Promise<User | null> {
     return this.users
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
       .where('lower(user.email) = :email', { email: email.toLowerCase() })
       .getOne();
+  }
+
+  findCredentialsById(id: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id })
+      .getOne();
+  }
+
+  async findIdByEmail(email: string): Promise<string | null> {
+    const found = await this.users
+      .createQueryBuilder('user')
+      .select('user.id', 'id')
+      .where('lower(user.email) = :email', { email: email.toLowerCase() })
+      .getRawOne<{ id: string }>();
+    return found?.id ?? null;
+  }
+
+  /**
+   * True while the user's credentials are still the version a new session was created with.
+   * FOR SHARE waits for a password change or reset that holds the user lock, so after "true"
+   * every later change bumps the version and ends the session on its next request.
+   */
+  async hasCredentialsVersion(id: string, version: number): Promise<boolean> {
+    const rows = await this.users.query<{ credentialsVersion: number }[]>(
+      `SELECT credentials_version AS "credentialsVersion" FROM users WHERE id = $1 FOR SHARE`,
+      [id],
+    );
+    return rows[0]?.credentialsVersion === version;
   }
 
   /** One page of users for the admin list, newest account first. */
@@ -68,14 +99,15 @@ export class UsersService {
     return { items, total };
   }
 
-  async createCustomer(input: {
-    email: string;
-    name: string;
-    passwordHash: string;
-  }): Promise<User> {
+  /** Pass the registration's transaction so the account and its recovery key are created together. */
+  async createCustomer(
+    input: { email: string; name: string; passwordHash: string },
+    manager: EntityManager = this.users.manager,
+  ): Promise<User> {
+    const users = manager.getRepository(User);
     try {
-      const inserted = await this.users.insert({ ...input, role: 'CUSTOMER' });
-      return await this.users.findOneByOrFail({
+      const inserted = await users.insert({ ...input, role: 'CUSTOMER' });
+      return await users.findOneByOrFail({
         id: inserted.identifiers[0].id,
       });
     } catch (error) {
@@ -85,8 +117,20 @@ export class UsersService {
     }
   }
 
-  updatePasswordHash(id: string, passwordHash: string): Promise<unknown> {
-    return this.users.update({ id }, { passwordHash });
+  /**
+   * Stores a stronger hash of the same password after a login. It only replaces the exact hash
+   * that was verified, so a password changed or reset in the meantime is never overwritten.
+   * It does not touch the credentials version: the password itself did not change.
+   */
+  async rehashPassword(
+    id: string,
+    verifiedHash: string,
+    newHash: string,
+  ): Promise<void> {
+    await this.users.update(
+      { id, passwordHash: verifiedHash },
+      { passwordHash: newHash },
+    );
   }
 
   async updateProfile(id: string, changes: UpdateProfileDto): Promise<User> {
