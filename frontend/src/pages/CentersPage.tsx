@@ -1,17 +1,22 @@
 import { Link } from 'react-router';
 import { useCenters } from '../api/catalog';
+import { Empty } from '../components/Empty';
 import { Loaded } from '../components/Loaded';
+import { PageTitle } from '../components/PageTitle';
 
 export function CentersPage() {
   const query = useCenters();
 
   return (
     <section>
+      <PageTitle title="Centres" />
       <h1>Centres</h1>
       <Loaded query={query}>
         {(centers) =>
           centers.length === 0 ? (
-            <p className="muted">No centres yet.</p>
+            <Empty>
+              <p>No centres yet.</p>
+            </Empty>
           ) : (
             <ul className="rows">
               {centers.map((center) => (

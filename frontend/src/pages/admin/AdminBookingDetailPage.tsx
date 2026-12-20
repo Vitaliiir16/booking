@@ -1,8 +1,12 @@
 import { Link, useParams } from 'react-router';
 import { useAdminBooking, type AdminBookingDetail } from '../../api/admin';
 import { tierName } from '../../api/loyalty';
+import { BookingStatus } from '../../components/BookingStatus';
+import { Empty } from '../../components/Empty';
 import { Loaded } from '../../components/Loaded';
-import { adminStatusText, fundingText } from '../../lib/booking';
+import { PageTitle } from '../../components/PageTitle';
+import { Status } from '../../components/Status';
+import { chargedText } from '../../lib/booking';
 import { formatDateTime, formatDay, formatPrice, formatTimeRange, labelOf } from '../../lib/format';
 import { MEMBERSHIP_TYPES, PASS_STATE_LABEL } from '../../api/memberships';
 import { sportName } from '../../lib/sports';
@@ -15,7 +19,8 @@ export function AdminBookingDetailPage() {
     <Loaded query={query}>
       {(booking) => (
         <>
-          <p>
+          <PageTitle title={`Administration: booking, ${booking.slot.sectionName ?? 'Whole hall rental'}`} />
+          <p className="back">
             <Link to="/admin/bookings">Bookings</Link>
           </p>
           <BookingDetails booking={booking} />
@@ -34,7 +39,7 @@ function PassFacts({ pass }: { pass: NonNullable<AdminBookingDetail['pass']> }) 
       <dd>{pass.planName.toLowerCase() === typeLabel.toLowerCase() ? pass.planName : `${pass.planName} (${typeLabel})`}</dd>
       <dt>Pass status now</dt>
       <dd>
-        {PASS_STATE_LABEL[pass.state]}
+        <Status tone={pass.state === 'ACTIVE' ? 'ok' : 'off'}>{PASS_STATE_LABEL[pass.state]}</Status>
         {pass.cancelledAt && ` on ${formatDateTime(pass.cancelledAt)}`}
       </dd>
       <dt>Pass valid until</dt>
@@ -54,14 +59,16 @@ function BookingDetails({ booking }: { booking: AdminBookingDetail }) {
   return (
     <>
       <h2>{slot.sectionName ?? 'Whole hall rental'}</h2>
-      <p className="muted">{sportName(slot.sport)} · read only: a booking, its payments and bonus points cannot be changed here.</p>
+      <p className="muted">{sportName(slot.sport)} · read only</p>
       <dl className="facts">
         <dt>Customer</dt>
         <dd>
           {customer.name} · {customer.email} · <Link to={`/admin/bookings?userId=${customer.id}`}>All bookings</Link>
         </dd>
         <dt>Status</dt>
-        <dd>{adminStatusText(booking)}</dd>
+        <dd>
+          <BookingStatus booking={booking} admin />
+        </dd>
         <dt>When</dt>
         <dd>
           {formatDay(slot.startsAt)}, {formatTimeRange(slot.startsAt, slot.endsAt)}
@@ -78,6 +85,12 @@ function BookingDetails({ booking }: { booking: AdminBookingDetail }) {
         )}
         <dt>{booking.status === 'CONFIRMED' ? 'Price' : 'Slot price'}</dt>
         <dd>{formatPrice(slot.priceMinor)}</dd>
+        {booking.status === 'CONFIRMED' && (
+          <>
+            <dt>Customer paid</dt>
+            <dd>{chargedText(booking)}</dd>
+          </>
+        )}
         <dt>Created</dt>
         <dd>{formatDateTime(booking.createdAt)}</dd>
         {booking.confirmedAt && (
@@ -95,13 +108,15 @@ function BookingDetails({ booking }: { booking: AdminBookingDetail }) {
       </dl>
 
       <h3>Payment</h3>
-      <dl className="facts">
-        <dt>Method</dt>
-        <dd>{fundingText(booking) ?? 'Not paid yet'}</dd>
-        {pass && <PassFacts pass={pass} />}
-      </dl>
+      {pass && (
+        <dl className="facts">
+          <PassFacts pass={pass} />
+        </dl>
+      )}
       {payments.length === 0 ? (
-        <p className="muted">No payment attempts.</p>
+        <Empty>
+          <p>{noPaymentReason(booking)}</p>
+        </Empty>
       ) : (
         <ul className="rows">
           {payments.map((payment) => (
@@ -129,10 +144,24 @@ function BookingDetails({ booking }: { booking: AdminBookingDetail }) {
           <dd>{formatDateTime(bonus.awardedAt)}</dd>
         </dl>
       ) : (
-        <p className="muted">
-          {booking.status === 'CONFIRMED' ? 'No bonus points (confirmed before the loyalty cards).' : 'None: the booking is not confirmed.'}
-        </p>
+        <Empty>
+          <p>
+            {booking.status === 'CONFIRMED' ? 'No bonus points (confirmed before the loyalty cards).' : 'None: the booking is not confirmed.'}
+          </p>
+        </Empty>
       )}
     </>
   );
+}
+
+/** Why the payment list is empty, so "No payment attempts" is never read as a missing payment. */
+function noPaymentReason(booking: AdminBookingDetail): string {
+  switch (booking.funding) {
+    case 'PASS':
+      return 'No payment attempts: a pass covered this booking.';
+    case 'FREE':
+      return 'No payment attempts: the place was free.';
+    default:
+      return booking.status === 'PENDING' ? 'No payment attempts yet.' : 'No payment attempts.';
+  }
 }

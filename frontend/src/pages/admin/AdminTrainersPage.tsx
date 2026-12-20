@@ -5,12 +5,14 @@ import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
 import { SPORTS, sportName, type Sport } from '../../lib/sports';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminTrainersPage() {
   const query = useAdminTrainers();
 
   return (
     <section>
+      <PageTitle title="Administration: Trainers" />
       <h2>Trainers</h2>
       <AddPanel title="Add trainer">
         <TrainerForm />

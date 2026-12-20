@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useCurrentUser, useLogin } from '../api/auth';
 import { FormError } from '../components/FormError';
+import { PageTitle } from '../components/PageTitle';
 
 export function LoginPage() {
   const { data: user } = useCurrentUser();
@@ -21,6 +22,7 @@ export function LoginPage() {
 
   return (
     <section className="narrow">
+      <PageTitle title="Sign in" />
       <h1>Sign in</h1>
       <form onSubmit={submit} className="form">
         <label>

@@ -1,26 +1,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
-  LOYALTY_PAGE_SIZE,
   tierName,
   useLoyalty,
   useLoyaltyEntries,
   type LoyaltyEntry,
   type TierInfo,
 } from '../api/loyalty';
+import { LIST_PAGE_SIZE } from '../api/client';
 import { Loaded } from '../components/Loaded';
-import { Pager } from '../components/Pager';
+import { PagedRows } from '../components/PagedRows';
+import { Status } from '../components/Status';
 import { formatDateTime, formatDay } from '../lib/format';
+import { PageTitle } from '../components/PageTitle';
 
 export function LoyaltyPage() {
   const summary = useLoyalty();
 
   return (
     <section>
+      <PageTitle title="Loyalty" />
       <h1>Loyalty</h1>
       <p className="muted">
-        You earn bonus points for every confirmed booking, however it is paid: with a payment, with a pass or free.
-        Points are collected only. A card is assigned by an administrator.
+        Every confirmed booking earns bonus points, however it is paid. Points are only collected, and an administrator
+        assigns the card.
       </p>
       <Loaded query={summary}>
         {(data) => (
@@ -58,7 +61,7 @@ function TierRow({ info, current }: { info: TierInfo; current: boolean }) {
       </div>
       <div className="row-end">
         <div>+{info.bonusPoints} points per booking</div>
-        {current && <div className="muted">Your card</div>}
+        {current && <Status tone="accent">Your card</Status>}
       </div>
     </li>
   );
@@ -66,29 +69,21 @@ function TierRow({ info, current }: { info: TierInfo; current: boolean }) {
 
 function History() {
   const [page, setPage] = useState(0);
-  const entries = useLoyaltyEntries(page * LOYALTY_PAGE_SIZE);
+  const entries = useLoyaltyEntries(page * LIST_PAGE_SIZE);
 
   return (
     <>
       <h2>History</h2>
       <Loaded query={entries}>
-        {(list) =>
-          list.length === 0 ? (
-            <>
-              <p className="muted">{page ? 'No more awards.' : 'No points yet. Confirm a booking to earn them.'}</p>
-              <Pager page={page} count={0} pageSize={LOYALTY_PAGE_SIZE} onPage={setPage} />
-            </>
-          ) : (
-            <>
-              <ul className="rows">
-                {list.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} />
-                ))}
-              </ul>
-              <Pager page={page} count={list.length} pageSize={LOYALTY_PAGE_SIZE} onPage={setPage} />
-            </>
-          )
-        }
+        {(list) => (
+          <PagedRows
+            items={list}
+            page={page}
+            onPage={setPage}
+            empty={<p>No points yet. Confirm a booking to earn them.</p>}
+            row={(entry) => <EntryRow entry={entry} />}
+          />
+        )}
       </Loaded>
     </>
   );
@@ -98,8 +93,8 @@ function EntryRow({ entry }: { entry: LoyaltyEntry }) {
   return (
     <li className="row">
       <div>
-        <Link to={`/bookings/${entry.bookingId}`}>
-          <strong>{entry.sectionName ?? 'Whole hall rental'}</strong>
+        <Link to={`/bookings/${entry.bookingId}`} className="row-title">
+          {entry.sectionName ?? 'Whole hall rental'}
         </Link>
         <div className="muted">
           {entry.hallName} · {formatDay(entry.slotStartsAt)}

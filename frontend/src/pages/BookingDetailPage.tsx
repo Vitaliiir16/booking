@@ -1,9 +1,11 @@
 import { Link, useParams } from 'react-router';
 import { useBooking, useCancelBooking, type Booking } from '../api/bookings';
+import { BookingStatus } from '../components/BookingStatus';
 import { CheckoutPanel } from '../components/CheckoutPanel';
 import { FormError } from '../components/FormError';
 import { Loaded } from '../components/Loaded';
-import { fundingText, statusText } from '../lib/booking';
+import { PageTitle } from '../components/PageTitle';
+import { chargedText } from '../lib/booking';
 import { formatDateTime, formatDay, formatPrice, formatTimeRange } from '../lib/format';
 import { sportName } from '../lib/sports';
 
@@ -12,10 +14,10 @@ export function BookingDetailPage() {
   const query = useBooking(id);
 
   return (
-    <Loaded query={query}>
+    <Loaded query={query} page>
       {(booking) => (
         <>
-          <p>
+          <p className="back">
             <Link to="/bookings">My bookings</Link>
           </p>
           <BookingDetails booking={booking} />
@@ -28,14 +30,18 @@ export function BookingDetailPage() {
 function BookingDetails({ booking }: { booking: Booking }) {
   const cancel = useCancelBooking(booking.id);
   const { slot } = booking;
+  const confirmed = booking.status === 'CONFIRMED';
 
   return (
     <>
+      <PageTitle title={`Booking: ${slot.sectionName ?? 'Whole hall rental'}`} />
       <h1>{slot.sectionName ?? 'Whole hall rental'}</h1>
       <p className="muted">{sportName(slot.sport)}</p>
       <dl className="facts">
         <dt>Status</dt>
-        <dd>{statusText(booking)}</dd>
+        <dd>
+          <BookingStatus booking={booking} />
+        </dd>
         <dt>When</dt>
         <dd>
           {formatDay(slot.startsAt)}, {formatTimeRange(slot.startsAt, slot.endsAt)}
@@ -50,15 +56,15 @@ function BookingDetails({ booking }: { booking: Booking }) {
             <dd>{slot.trainerName}</dd>
           </>
         )}
-        <dt>{booking.status === 'CONFIRMED' ? 'Price' : 'Slot price'}</dt>
+        <dt>{confirmed ? 'Price' : 'Slot price'}</dt>
         <dd>{formatPrice(slot.priceMinor)}</dd>
-        {booking.funding && (
+        {confirmed && (
           <>
-            <dt>Paid with</dt>
-            <dd>{fundingText(booking)}</dd>
+            <dt>You paid</dt>
+            <dd>{chargedText(booking)}</dd>
           </>
         )}
-        {booking.status === 'CONFIRMED' && booking.pointsAwarded !== null && (
+        {confirmed && booking.pointsAwarded !== null && (
           <>
             <dt>Bonus points</dt>
             <dd>
@@ -81,14 +87,10 @@ function BookingDetails({ booking }: { booking: Booking }) {
           </>
         )}
       </dl>
-      {booking.status === 'CONFIRMED' && (
-        <p className="muted">Your place is taken. A confirmed booking cannot be cancelled.</p>
-      )}
+      {confirmed && <p className="muted">Your place is taken. A confirmed booking cannot be cancelled.</p>}
       {booking.status === 'PENDING' && (
         <>
-          <p className="muted">
-            A pending booking does not hold a place. Places are taken only when a booking is confirmed.
-          </p>
+          <p className="muted">A pending booking does not hold a place. The place is taken when you confirm.</p>
           {slot.open ? <CheckoutPanel booking={booking} /> : <p className="error">This slot can no longer be booked.</p>}
           <FormError error={cancel.error} />
           <button type="button" className="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate()}>

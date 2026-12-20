@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useCurrentUser, useRegister } from '../api/auth';
 import { FormError } from '../components/FormError';
+import { PageTitle } from '../components/PageTitle';
 
 export function RegisterPage() {
   const { data: user } = useCurrentUser();
@@ -20,6 +21,7 @@ export function RegisterPage() {
 
   return (
     <section className="narrow">
+      <PageTitle title="Create an account" />
       <h1>Create an account</h1>
       <form onSubmit={submit} className="form">
         <label>

@@ -44,9 +44,6 @@ export interface Quote {
   pointsAwarded: number;
 }
 
-/** The API returns the awards in pages of this size. */
-export const LOYALTY_PAGE_SIZE = 200;
-
 // Cached under 'loyalty' and 'quotes' (never 'me'), so signing out or in as someone else drops them.
 export const useLoyalty = () => useQuery({ queryKey: ['loyalty', 'summary'], queryFn: () => apiGet<LoyaltySummary>('/loyalty/me') });
 

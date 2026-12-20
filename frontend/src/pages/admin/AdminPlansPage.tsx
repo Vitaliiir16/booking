@@ -5,12 +5,14 @@ import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
 import { formatPrice, labelOf, toMinor } from '../../lib/format';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminPlansPage() {
   const query = useAdminPlans();
 
   return (
     <section>
+      <PageTitle title="Administration: Passes" />
       <h2>Passes</h2>
       <p className="hint">
         Changes apply to passes bought afterwards. A pass that was already bought keeps its price and period.

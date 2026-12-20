@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { SLOT_PAGE_SIZE, useSlots, type Slot } from '../api/catalog';
+import { LIST_PAGE_SIZE } from '../api/client';
+import { useSlots, type Slot } from '../api/catalog';
 import { formatDay, formatPrice, formatTimeRange } from '../lib/format';
 import { BookSlotButton } from './BookSlotButton';
 import { Loaded } from './Loaded';
-import { Pager } from './Pager';
+import { PagedRows } from './PagedRows';
 
 /** Upcoming slots of one hall or section, optionally narrowed to a day. */
 export function SlotList({ hallId, sectionId }: { hallId?: string; sectionId?: string }) {
@@ -13,7 +14,7 @@ export function SlotList({ hallId, sectionId }: { hallId?: string; sectionId?: s
     hallId,
     sectionId,
     date: date || undefined,
-    offset: page ? String(page * SLOT_PAGE_SIZE) : undefined,
+    offset: page ? String(page * LIST_PAGE_SIZE) : undefined,
   });
 
   function changeDate(value: string) {
@@ -24,35 +25,27 @@ export function SlotList({ hallId, sectionId }: { hallId?: string; sectionId?: s
   return (
     <section aria-labelledby="slots-heading">
       <h2 id="slots-heading">Upcoming slots</h2>
-      <label className="inline-field">
-        Day
-        <input type="date" value={date} onChange={(event) => changeDate(event.target.value)} />
-      </label>
-      {date && (
-        <button type="button" className="link-button" onClick={() => changeDate('')}>
-          Show all days
-        </button>
-      )}
+      <div className="day-filter">
+        <label className="inline-field">
+          Day
+          <input type="date" value={date} onChange={(event) => changeDate(event.target.value)} />
+        </label>
+        {date && (
+          <button type="button" className="link-button" onClick={() => changeDate('')}>
+            Show all days
+          </button>
+        )}
+      </div>
       <Loaded query={query}>
-        {(slots) =>
-          slots.length === 0 ? (
-            <>
-              <p className="muted">
-                {page ? 'No more slots.' : `No upcoming slots${date ? ' on this day' : ''}.`}
-              </p>
-              <Pager page={page} count={0} onPage={setPage} />
-            </>
-          ) : (
-            <>
-              <ul className="rows">
-                {slots.map((slot) => (
-                  <SlotRow key={slot.id} slot={slot} showSection={!sectionId} />
-                ))}
-              </ul>
-              <Pager page={page} count={slots.length} onPage={setPage} />
-            </>
-          )
-        }
+        {(slots) => (
+          <PagedRows
+            items={slots}
+            page={page}
+            onPage={setPage}
+            empty={<p>No upcoming slots{date ? ' on this day' : ''}.</p>}
+            row={(slot) => <SlotRow slot={slot} showSection={!sectionId} />}
+          />
+        )}
       </Loaded>
     </section>
   );
@@ -63,9 +56,9 @@ function SlotRow({ slot, showSection }: { slot: Slot; showSection: boolean }) {
   return (
     <li className="row">
       <div>
-        <strong>
+        <div className="row-title">
           {formatDay(slot.startsAt)}, {formatTimeRange(slot.startsAt, slot.endsAt)}
-        </strong>
+        </div>
         <div className="muted">
           {showSection ? `${what} · ` : ''}
           {slot.hallName}

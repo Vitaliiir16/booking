@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router';
 import { useCenter } from '../api/catalog';
+import { Empty } from '../components/Empty';
 import { Loaded } from '../components/Loaded';
+import { PageTitle } from '../components/PageTitle';
 import { sportName } from '../lib/sports';
 
 export function CenterDetailPage() {
@@ -8,14 +10,17 @@ export function CenterDetailPage() {
   const query = useCenter(id);
 
   return (
-    <Loaded query={query}>
+    <Loaded query={query} page>
       {(center) => (
         <>
+          <PageTitle title={center.name} />
           <h1>{center.name}</h1>
           <p className="muted">{center.address}</p>
           <h2>Halls</h2>
           {center.halls.length === 0 ? (
-            <p className="muted">No halls yet.</p>
+            <Empty>
+              <p>No halls yet.</p>
+            </Empty>
           ) : (
             <ul className="rows">
               {center.halls.map((hall) => (

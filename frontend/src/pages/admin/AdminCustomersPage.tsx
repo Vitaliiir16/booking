@@ -8,8 +8,11 @@ import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { Pager } from '../../components/Pager';
 import { SearchField } from '../../components/admin/SearchField';
+import { ListEmpty } from '../../components/admin/ListEmpty';
+import { TableWrap } from '../../components/admin/TableWrap';
 import { formatDateTime } from '../../lib/format';
 import { useUrlFilters } from '../../lib/url-filters';
+import { PageTitle } from '../../components/PageTitle';
 
 const ROLE_OPTIONS = [
   { value: 'CUSTOMER', label: 'Customers' },
@@ -28,10 +31,10 @@ export function AdminCustomersPage() {
 
   return (
     <section>
+      <PageTitle title="Administration: Customers" />
       <h2>Customers</h2>
       <p className="hint">
-        A new card applies to bookings confirmed afterwards. Bookings that are already confirmed keep their price and
-        points.
+        A new card applies to bookings confirmed afterwards. Confirmed bookings keep their price and points.
       </p>
       <div className="filters">
         <SearchField label="Name or e-mail" value={search} onSearch={(text) => filters.set({ search: text })} />
@@ -41,35 +44,33 @@ export function AdminCustomersPage() {
       <Loaded query={query}>
         {({ items, total }) =>
           items.length === 0 ? (
-            <p className="muted">
-              {total > 0 ? (
-                <>
-                  This page is empty.{' '}
-                  <button type="button" className="link-button" onClick={() => filters.setPage(lastPage(total))}>
-                    Go to the last page
-                  </button>
-                </>
-              ) : filters.active ? (
-                <>
-                  No users match these filters.{' '}
-                  <button type="button" className="link-button" onClick={filters.clear}>
-                    Clear filters
-                  </button>
-                </>
-              ) : (
-                'No users yet.'
-              )}
-            </p>
+            <ListEmpty
+              total={total}
+              filtered={filters.active}
+              noun="users"
+              onLastPage={() => filters.setPage(lastPage(total))}
+              onClear={filters.clear}
+            />
           ) : (
             <>
-              <p className="muted" aria-live="polite">
+              <p className="list-meta" aria-live="polite">
                 {total} {total === 1 ? 'user' : 'users'}
               </p>
-              <ul className="rows">
-                {items.map((user) => (
-                  <CustomerRow key={user.id} user={user} />
-                ))}
-              </ul>
+              <TableWrap label="Customers">
+                <thead>
+                  <tr>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Registered</th>
+                    <th scope="col">Bookings</th>
+                    <th scope="col">Card</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((user) => (
+                    <CustomerRow key={user.id} user={user} />
+                  ))}
+                </tbody>
+              </TableWrap>
               <Pager page={filters.page} count={items.length} total={total} pageSize={ADMIN_PAGE_SIZE} onPage={filters.setPage} />
             </>
           )
@@ -93,17 +94,20 @@ function CustomerRow({ user }: { user: UserProfile }) {
   }
 
   return (
-    <li className="row row-block">
-      <form onSubmit={submit} className="row-main">
-        <div>
-          <strong>{user.name}</strong>
-          {user.role === 'ADMIN' && <span className="status-off"> · Administrator</span>}
-          <div className="muted">{user.email}</div>
-          <div className="muted">
-            Registered {formatDateTime(user.createdAt)} · <Link to={`/admin/bookings?userId=${user.id}`}>Bookings</Link>
-          </div>
-        </div>
-        <div className="inline-controls">
+    <tr>
+      <td>
+        <span className="row-title">{user.name}</span>
+        {user.role === 'ADMIN' && <span className="muted"> · Administrator</span>}
+        <div className="cell-secondary">{user.email}</div>
+      </td>
+      <td data-label="Registered">{formatDateTime(user.createdAt)}</td>
+      <td data-label="Bookings">
+        <Link to={`/admin/bookings?userId=${user.id}`} aria-label={`View bookings of ${user.name}`}>
+          View
+        </Link>
+      </td>
+      <td data-label="Card" className="wide">
+        <form onSubmit={submit} className="inline-controls">
           <select
             aria-label={`Card of ${user.name}`}
             value={tier}
@@ -115,12 +119,12 @@ function CustomerRow({ user }: { user: UserProfile }) {
               </option>
             ))}
           </select>
-          <button type="submit" disabled={!changed || setTier.isPending}>
+          <button type="submit" className="compact" disabled={!changed || setTier.isPending}>
             {setTier.isPending ? 'Saving...' : 'Save'}
           </button>
-        </div>
-      </form>
-      <FormError error={setTier.error} />
-    </li>
+        </form>
+        <FormError error={setTier.error} />
+      </td>
+    </tr>
   );
 }

@@ -7,6 +7,7 @@ import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
 import { PublishButton } from '../../components/admin/PublishButton';
 import { formatDateTime, isoToKyivLocal, kyivLocalToIso } from '../../lib/format';
 import { SPORTS, sportName, type Sport } from '../../lib/sports';
+import { PageTitle } from '../../components/PageTitle';
 
 const DAY_MS = 86_400_000;
 
@@ -15,6 +16,7 @@ export function AdminPromotionsPage() {
 
   return (
     <section>
+      <PageTitle title="Administration: Promotions" />
       <h2>Promotions</h2>
       <p className="hint">
         A promotion is information only and never changes a price. A new promotion is a draft: customers see it, and get a

@@ -1,6 +1,7 @@
 import { useCurrentUser } from '../api/auth';
 import { AvatarUpload } from '../components/AvatarUpload';
 import { ProfileForm } from '../components/ProfileForm';
+import { PageTitle } from '../components/PageTitle';
 
 export function ProfilePage() {
   const { data: user } = useCurrentUser();
@@ -8,6 +9,7 @@ export function ProfilePage() {
 
   return (
     <section className="narrow">
+      <PageTitle title="Profile" />
       <h1>Profile</h1>
       <AvatarUpload user={user} />
       <ProfileForm key={user.id} user={user} />
