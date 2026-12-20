@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useAdminUpdate } from '../../api/admin';
 import { FormError } from '../FormError';
+import { Status } from '../Status';
 
 /**
  * One manageable item: summary, activate/deactivate and an optional edit form.
@@ -8,19 +9,25 @@ import { FormError } from '../FormError';
  */
 export function AdminRow({
   title,
+  name = title,
   meta,
   active,
   id,
   endpoint,
+  note,
   actions,
   children,
 }: {
-  title: ReactNode;
+  title: string;
+  /** What the buttons of this row are called to assistive technology when the title alone is not unique. */
+  name?: string;
   meta: ReactNode;
   active: boolean;
   id: string;
   /** Admin collection path, for example /admin/halls. */
   endpoint: string;
+  /** Why an active item is still hidden from customers, for example an inactive parent. */
+  note?: string | null;
   /** Extra buttons next to Deactivate, for example Announce. */
   actions?: ReactNode;
   children?: ReactNode;
@@ -30,15 +37,22 @@ export function AdminRow({
     <li className="row row-block">
       <div className="row-main">
         <div>
-          <strong>{title}</strong>
-          {!active && <span className="status-off"> · Inactive</span>}
+          <span className="row-title">{title}</span>
+          {!active && (
+            <>
+              {' '}
+              <Status>Inactive</Status>
+            </>
+          )}
           <div className="muted">{meta}</div>
+          {active && note && <p className="row-note">{note}</p>}
         </div>
         <div className="row-actions">
           {actions}
           <button
             type="button"
-            className="secondary"
+            className="secondary compact"
+            aria-label={`${active ? 'Deactivate' : 'Activate'} ${name}`}
             disabled={toggle.isPending}
             onClick={() => toggle.mutate({ id, changes: { active: !active } })}
           >
@@ -49,7 +63,7 @@ export function AdminRow({
       <FormError error={toggle.error} />
       {children && (
         <details className="edit">
-          <summary>Edit</summary>
+          <summary aria-label={`Edit ${name}`}>Edit</summary>
           {children}
         </details>
       )}

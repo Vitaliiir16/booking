@@ -7,21 +7,26 @@ import {
   usePlans,
   type Membership,
   type MembershipPlan,
+  type PassState,
   type PaymentOutcome,
 } from '../api/memberships';
+import { Empty } from '../components/Empty';
 import { FormError } from '../components/FormError';
 import { Loaded } from '../components/Loaded';
+import { Status } from '../components/Status';
 import { formatDateTime, formatPrice } from '../lib/format';
+import { PageTitle } from '../components/PageTitle';
 
 export function PassesPage() {
   const passes = useMyMemberships();
 
   return (
     <section>
+      <PageTitle title="Passes" />
       <h1>Passes</h1>
       <p className="muted">
-        A pass pays for places in sections, not for renting a whole hall. Payments are simulated: no card details are
-        asked for and no money moves.
+        A pass pays for places in sections, not for renting a hall. Payments are simulated: no card details are asked
+        for and no money moves.
       </p>
       <Loaded query={passes}>
         {(list) => {
@@ -36,6 +41,10 @@ export function PassesPage() {
       </Loaded>
     </section>
   );
+}
+
+function PassState({ state }: { state: PassState }) {
+  return <Status tone={state === 'ACTIVE' ? 'ok' : 'off'}>{PASS_STATE_LABEL[state]}</Status>;
 }
 
 function ActivePass({ pass }: { pass: Membership }) {
@@ -60,8 +69,8 @@ function ActivePass({ pass }: { pass: Membership }) {
         <dd>{formatPrice(pass.pricePaidMinor)}</dd>
       </dl>
       <p className="muted">
-        Choose &ldquo;My pass&rdquo; when you confirm a booking in a section. A visit is used only when the booking is
-        confirmed. Cancelling a pass does not refund it.
+        Choose &ldquo;My pass&rdquo; when you confirm a booking in a section. A limited pass loses a visit only when the
+        booking is confirmed. Cancelling a pass does not refund it.
       </p>
       <FormError error={cancel.error} />
       <button type="button" className="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
@@ -79,7 +88,9 @@ function BuyPass() {
       <Loaded query={plans}>
         {(list) =>
           list.length === 0 ? (
-            <p className="muted">No passes are on sale right now.</p>
+            <Empty>
+              <p>No passes are on sale right now.</p>
+            </Empty>
           ) : (
             <ul className="rows">
               {list.map((plan) => (
@@ -155,7 +166,9 @@ function History({ passes }: { passes: Membership[] }) {
                 Bought {formatDateTime(pass.createdAt)} · {formatPrice(pass.pricePaidMinor)}
               </div>
             </div>
-            <div className="row-end">{PASS_STATE_LABEL[pass.state]}</div>
+            <div className="row-end">
+              <PassState state={pass.state} />
+            </div>
           </li>
         ))}
       </ul>

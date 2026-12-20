@@ -1,21 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { useAdminCreate, useAdminHalls, useAdminSections, useAdminSlots, useAdminUpdate } from '../../api/admin';
-import { SLOT_PAGE_SIZE, type Slot } from '../../api/catalog';
+import { LIST_PAGE_SIZE } from '../../api/client';
+import type { Slot } from '../../api/catalog';
 import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
-import { Pager } from '../../components/Pager';
+import { PagedRows } from '../../components/PagedRows';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
-import { formatDay, formatPrice, formatTimeRange, kyivLocalToIso, toMinor } from '../../lib/format';
+import { useHiddenBy } from '../../lib/hierarchy';
+import { describeSlot, formatDay, formatPrice, formatTimeRange, kyivLocalToIso, toMinor } from '../../lib/format';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminSlotsPage() {
   const halls = useAdminHalls();
+  const hiddenBy = useHiddenBy();
   const [hallId, setHallId] = useState('');
   const [date, setDate] = useState('');
   const [page, setPage] = useState(0);
   const query = useAdminSlots({
     hallId: hallId || undefined,
     date: date || undefined,
-    offset: page ? String(page * SLOT_PAGE_SIZE) : undefined,
+    offset: page ? String(page * LIST_PAGE_SIZE) : undefined,
   });
 
   function filter(change: () => void) {
@@ -25,6 +29,7 @@ export function AdminSlotsPage() {
 
   return (
     <section>
+      <PageTitle title="Administration: Slots" />
       <h2>Slots</h2>
       <p className="hint">Times are Europe/Kyiv. Only upcoming slots are listed.</p>
       <AddPanel title="Add slot">
@@ -48,32 +53,27 @@ export function AdminSlotsPage() {
         </div>
       </div>
       <Loaded query={query}>
-        {(slots) =>
-          slots.length === 0 ? (
-            <>
-              <p className="muted">{page ? 'No more slots.' : 'No upcoming slots.'}</p>
-              <Pager page={page} count={0} onPage={setPage} />
-            </>
-          ) : (
-            <>
-              <ul className="rows">
-                {slots.map((slot) => (
-                  <AdminRow
-                    key={slot.id}
-                    title={`${formatDay(slot.startsAt)}, ${formatTimeRange(slot.startsAt, slot.endsAt)}`}
-                    meta={`${slot.sectionName ?? 'Whole hall rental'} · ${slot.hallName}, ${slot.centerName} · ${slot.freePlaces} of ${slot.capacity} ${slot.capacity === 1 ? 'place' : 'places'} free · ${formatPrice(slot.priceMinor)}`}
-                    active={slot.active}
-                    id={slot.id}
-                    endpoint="/admin/slots"
-                  >
-                    <EditSlotForm slot={slot} />
-                  </AdminRow>
-                ))}
-              </ul>
-            <Pager page={page} count={slots.length} onPage={setPage} />
-            </>
-          )
-        }
+        {(slots) => (
+          <PagedRows
+            items={slots}
+            page={page}
+            onPage={setPage}
+            empty={<p>No upcoming slots.</p>}
+            row={(slot) => (
+              <AdminRow
+                title={`${formatDay(slot.startsAt)}, ${formatTimeRange(slot.startsAt, slot.endsAt)}`}
+                name={describeSlot(slot)}
+                meta={`${slot.sectionName ?? 'Whole hall rental'} · ${slot.hallName}, ${slot.centerName} · ${slot.freePlaces} of ${slot.capacity} ${slot.capacity === 1 ? 'place' : 'places'} free · ${formatPrice(slot.priceMinor)}`}
+                active={slot.active}
+                id={slot.id}
+                endpoint="/admin/slots"
+                note={hiddenBy.slot(slot)}
+              >
+                <EditSlotForm slot={slot} />
+              </AdminRow>
+            )}
+          />
+        )}
       </Loaded>
     </section>
   );

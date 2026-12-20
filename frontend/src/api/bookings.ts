@@ -38,9 +38,6 @@ export interface Booking {
   slot: BookingSlot;
 }
 
-/** The API returns the booking history in pages of this size. */
-export const BOOKING_PAGE_SIZE = 200;
-
 // Cached under 'bookings' (never 'me'), so signing out or in as someone else drops it.
 export const useMyBookings = (filters: { status?: string; offset?: string }) =>
   useQuery({

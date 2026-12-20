@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { useHall } from '../api/catalog';
 import { Loaded } from '../components/Loaded';
+import { PageTitle } from '../components/PageTitle';
 import { SlotList } from '../components/SlotList';
 import { sportName } from '../lib/sports';
 
@@ -9,9 +10,10 @@ export function HallDetailPage() {
   const query = useHall(id);
 
   return (
-    <Loaded query={query}>
+    <Loaded query={query} page>
       {(hall) => (
         <>
+          <PageTitle title={hall.name} />
           <h1>{hall.name}</h1>
           <p className="muted">{sportName(hall.sport)}</p>
           <dl className="facts">

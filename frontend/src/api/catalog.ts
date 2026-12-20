@@ -77,9 +77,6 @@ export interface Slot {
   trainerName: string | null;
 }
 
-/** The API returns slots in pages of this size. */
-export const SLOT_PAGE_SIZE = 200;
-
 export type SlotFilters = Partial<
   Record<'hallId' | 'sectionId' | 'date' | 'offset', string | undefined>
 >;

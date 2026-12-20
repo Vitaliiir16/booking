@@ -6,7 +6,7 @@ export function PublishButton({ endpoint, id, label = 'Announce' }: { endpoint: 
   const publish = useAdminPublish(endpoint);
   return (
     <>
-      <button type="button" disabled={publish.isPending} onClick={() => publish.mutate(id)}>
+      <button type="button" className="compact outline" disabled={publish.isPending} onClick={() => publish.mutate(id)}>
         {publish.isPending ? 'Announcing...' : label}
       </button>
       <FormError error={publish.error} />

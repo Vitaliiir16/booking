@@ -4,12 +4,14 @@ import type { Center } from '../../api/catalog';
 import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminCentersPage() {
   const query = useAdminCenters();
 
   return (
     <section>
+      <PageTitle title="Administration: Centres" />
       <h2>Centres</h2>
       <AddPanel title="Add centre">
         <CenterForm />

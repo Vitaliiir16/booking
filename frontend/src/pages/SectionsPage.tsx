@@ -1,10 +1,12 @@
 import { Link, useSearchParams } from 'react-router';
 import { useCenters, useSections } from '../api/catalog';
+import { Empty } from '../components/Empty';
 import { FilterSelect } from '../components/FilterSelect';
 import { Loaded } from '../components/Loaded';
 import { SectionRow } from '../components/SectionRow';
 import { AGE_CATEGORIES, LEVELS } from '../lib/format';
 import { SPORTS } from '../lib/sports';
+import { PageTitle } from '../components/PageTitle';
 
 const FILTERS = ['sport', 'level', 'ageCategory', 'centerId'] as const;
 
@@ -29,6 +31,7 @@ export function SectionsPage() {
 
   return (
     <section>
+      <PageTitle title="Sections" />
       <h1>Sections</h1>
       <form className="filters" aria-label="Filter sections" onSubmit={(e) => e.preventDefault()}>
         <FilterSelect label="Sport" value={filters.sport} options={SPORTS} onChange={(v) => setFilter('sport', v)} />
@@ -44,14 +47,16 @@ export function SectionsPage() {
       <Loaded query={sections}>
         {(list) =>
           list.length === 0 ? (
-            <p className="muted">
-              No sections match these filters.{' '}
+            <Empty>
+              <p>No sections match these filters.</p>
               {filtered && (
-                <Link to="/" replace>
-                  Clear filters
-                </Link>
+                <p>
+                  <Link to="/" replace>
+                    Clear filters
+                  </Link>
+                </p>
               )}
-            </p>
+            </Empty>
           ) : (
             <ul className="rows" aria-live="polite">
               {list.map((section) => (

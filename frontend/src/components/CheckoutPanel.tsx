@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useCheckout, type Booking, type CheckoutInput } from '../api/bookings';
 import { tierName, useQuote, type Quote } from '../api/loyalty';
 import { passCovering, useMyMemberships, type PaymentOutcome } from '../api/memberships';
+import { passUseText } from '../lib/booking';
 import { formatPrice } from '../lib/format';
 import { FormError } from './FormError';
 import { Loaded } from './Loaded';
@@ -24,9 +25,10 @@ function CheckoutForm({ booking, quote, refreshing }: { booking: Booking; quote:
   const [funding, setFunding] = useState<'PAYMENT' | 'PASS'>('PAYMENT');
   const [outcome, setOutcome] = useState<PaymentOutcome>('APPROVE');
   const free = quote.priceMinor === 0;
+  const pass = passCovering(passes.data, slot.startsAt);
   const passProblem = !slot.sectionId
     ? 'A pass pays for places in a section, not for renting a hall.'
-    : passes.data && !passCovering(passes.data, slot.startsAt)
+    : passes.data && !pass
       ? 'You have no active pass that covers this slot.'
       : null;
   const chosen = passProblem ? 'PAYMENT' : funding;
@@ -56,29 +58,15 @@ function CheckoutForm({ booking, quote, refreshing }: { booking: Booking; quote:
             <dd>−{formatPrice(quote.discountMinor)}</dd>
           </>
         )}
-        {paidByPass ? (
-          <>
-            <dt>Price</dt>
-            <dd>{formatPrice(quote.priceMinor)}</dd>
-            <dt>To pay</dt>
-            <dd>
-              <strong>No payment</strong>, one visit of your pass is used
-            </dd>
-          </>
-        ) : (
-          <>
-            <dt>To pay</dt>
-            <dd>
-              <strong>{formatPrice(quote.priceMinor)}</strong>
-            </dd>
-          </>
-        )}
+        <dt>Price</dt>
+        <dd>{formatPrice(quote.priceMinor)}</dd>
+        <dt>To pay</dt>
+        <dd className="total">
+          {paidByPass ? `Nothing, ${passUseText(pass?.remainingVisits ?? null)}` : formatPrice(quote.priceMinor)}
+        </dd>
         <dt>Bonus points</dt>
         <dd>+{quote.pointsAwarded} when confirmed</dd>
       </dl>
-      <p className="hint">
-        The server calculates the price and the points again and fixes them when the booking is confirmed.
-      </p>
       {free ? (
         <p className="muted">This place is free. Confirming takes it.</p>
       ) : (

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { useSection } from '../api/catalog';
 import { Loaded } from '../components/Loaded';
+import { PageTitle } from '../components/PageTitle';
 import { SlotList } from '../components/SlotList';
 import { AGE_CATEGORIES, LEVELS, labelOf } from '../lib/format';
 import { sportName } from '../lib/sports';
@@ -10,9 +11,10 @@ export function SectionDetailPage() {
   const query = useSection(id);
 
   return (
-    <Loaded query={query}>
+    <Loaded query={query} page>
       {(section) => (
         <>
+          <PageTitle title={section.name} />
           <h1>{section.name}</h1>
           <p className="muted">
             {sportName(section.sport)} · {labelOf(LEVELS, section.level)} ·{' '}

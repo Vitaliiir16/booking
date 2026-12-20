@@ -57,6 +57,12 @@ export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
 export const formatTimeRange = (startsAt: string, endsAt: string) =>
   `${timeFormat.format(new Date(startsAt))}–${timeFormat.format(new Date(endsAt))}`;
 
+/** A slot named so that two slots at the same time can be told apart: "Morning Yoga, Mon 21 Dec, 08:00–09:00, Yoga studio". */
+export function describeSlot(slot: { startsAt: string; endsAt: string; sectionName: string | null; hallName: string }): string {
+  const what = slot.sectionName ?? 'Whole hall rental';
+  return `${what}, ${formatDay(slot.startsAt)}, ${formatTimeRange(slot.startsAt, slot.endsAt)}, ${slot.hallName}`;
+}
+
 function kyivOffsetMinutes(utcMillis: number): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: KYIV,

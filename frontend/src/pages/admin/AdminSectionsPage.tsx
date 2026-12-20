@@ -6,13 +6,17 @@ import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
 import { PublishButton } from '../../components/admin/PublishButton';
 import { AGE_CATEGORIES, LEVELS, formatDateTime, labelOf, type AgeCategory, type Level } from '../../lib/format';
+import { useHiddenBy } from '../../lib/hierarchy';
 import { sportName } from '../../lib/sports';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminSectionsPage() {
   const query = useAdminSections();
+  const hiddenBy = useHiddenBy();
 
   return (
     <section>
+      <PageTitle title="Administration: Sections" />
       <h2>Sections</h2>
       <p className="hint">
         Announcing is a one-time notice: customers who prefer the sport get a notification and see the section under Offers.
@@ -32,6 +36,7 @@ export function AdminSectionsPage() {
                 active={section.active}
                 id={section.id}
                 endpoint="/admin/sections"
+                note={hiddenBy.section(section)}
                 actions={
                   !section.publishedAt && section.active ? (
                     <PublishButton endpoint="/admin/sections" id={section.id} />

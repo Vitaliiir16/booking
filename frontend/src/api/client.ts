@@ -7,6 +7,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Slots, bookings, awards and notifications are returned in pages of this size (the admin lists use 50). */
+export const LIST_PAGE_SIZE = 200;
+
 interface ErrorBody {
   message?: string | string[];
 }
@@ -34,7 +37,12 @@ async function request<T>(
     body = init.file;
   }
 
-  const response = await fetch(`/api${path}`, { method, headers, body });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, { method, headers, body });
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again');
+  }
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

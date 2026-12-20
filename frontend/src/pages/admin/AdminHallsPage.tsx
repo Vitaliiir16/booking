@@ -4,13 +4,17 @@ import type { Hall } from '../../api/catalog';
 import { FormError } from '../../components/FormError';
 import { Loaded } from '../../components/Loaded';
 import { AddPanel, AdminRow } from '../../components/admin/AdminRow';
+import { useHiddenBy } from '../../lib/hierarchy';
 import { SPORTS, sportName, type Sport } from '../../lib/sports';
+import { PageTitle } from '../../components/PageTitle';
 
 export function AdminHallsPage() {
   const query = useAdminHalls();
+  const hiddenBy = useHiddenBy();
 
   return (
     <section>
+      <PageTitle title="Administration: Halls" />
       <h2>Halls</h2>
       <AddPanel title="Add hall">
         <HallForm />
@@ -26,6 +30,7 @@ export function AdminHallsPage() {
                 active={hall.active}
                 id={hall.id}
                 endpoint="/admin/halls"
+                note={hiddenBy.hall(hall)}
               >
                 <HallForm hall={hall} />
               </AdminRow>

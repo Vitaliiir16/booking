@@ -87,11 +87,12 @@ export interface BookingFilters {
   offset?: string;
 }
 
-export const useAdminBookings = (filters: BookingFilters) =>
+export const useAdminBookings = (filters: BookingFilters, enabled = true) =>
   useQuery({
     queryKey: ['admin', 'bookings', 'list', filters],
     queryFn: () => apiGet<AdminPage<AdminBooking>>(withQuery('/admin/bookings', { ...filters })),
     placeholderData: keepPreviousData,
+    enabled,
   });
 
 export const useAdminBooking = (id: string) =>

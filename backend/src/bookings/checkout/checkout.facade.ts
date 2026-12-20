@@ -180,8 +180,10 @@ export class CheckoutFacade {
       request,
     );
 
-    // The State decides first, so a cancelled booking is refused before any visit is used
-    // or any payment is attempted. The booking is saved only after the effects succeeded.
+    // The State is asked before any visit is used or any payment is attempted, so a
+    // cancelled booking is refused without side effects. (The funding choice above runs
+    // earlier and only reads, so a cancelled booking sent without `funding` gets that 400.)
+    // The booking is saved only after the effects succeeded.
     booking.confirm(now, {
       priceMinor,
       funding,

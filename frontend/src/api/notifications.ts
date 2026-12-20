@@ -15,8 +15,6 @@ export interface AppNotification {
   createdAt: string;
 }
 
-/** The API returns the notifications in pages of this size. */
-export const NOTIFICATION_PAGE_SIZE = 200;
 const UNREAD_POLL_MS = 60_000;
 
 // Cached under 'notifications' (never 'me'), so signing out or in as someone else drops it.
