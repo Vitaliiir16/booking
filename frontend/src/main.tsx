@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { ApiError } from './api/client';
+import { watchSession } from './api/session';
 import './styles.css';
 
 // A 4xx answer is a final answer (not found, not allowed, bad input): retrying it only delays the
@@ -13,6 +14,7 @@ const isClientError = (error: Error) => error instanceof ApiError && error.statu
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (failures, error) => failures < 1 && !isClientError(error) } },
 });
+watchSession(queryClient);
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
 

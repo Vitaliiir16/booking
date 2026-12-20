@@ -17,6 +17,7 @@ import { OffersPage } from './pages/OffersPage';
 import { PassesPage } from './pages/PassesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SectionDetailPage } from './pages/SectionDetailPage';
 import { SectionsPage } from './pages/SectionsPage';
 import { TrainerDetailPage } from './pages/TrainerDetailPage';
@@ -46,6 +47,7 @@ export function App() {
         <Route path="centers/:id" element={<CenterDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route element={<RequireAuth />}>
           <Route path="profile" element={<ProfilePage />} />
           <Route path="bookings" element={<MyBookingsPage />} />

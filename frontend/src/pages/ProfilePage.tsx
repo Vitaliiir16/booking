@@ -1,4 +1,5 @@
 import { useCurrentUser } from '../api/auth';
+import { AccountSecurity } from '../components/AccountSecurity';
 import { AvatarUpload } from '../components/AvatarUpload';
 import { ProfileForm } from '../components/ProfileForm';
 import { PageTitle } from '../components/PageTitle';
@@ -13,6 +14,7 @@ export function ProfilePage() {
       <h1>Profile</h1>
       <AvatarUpload user={user} />
       <ProfileForm key={user.id} user={user} />
+      <AccountSecurity key={user.id} />
     </section>
   );
 }

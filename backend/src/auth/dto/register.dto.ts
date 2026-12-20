@@ -1,16 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
+import { IsString, Length } from 'class-validator';
+import { NewPassword, NormalisedEmail } from './password-policy.js';
 
 export class RegisterDto {
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
-  @IsEmail()
-  @MaxLength(254)
+  @NormalisedEmail()
   email: string;
 
-  @IsString()
-  @Length(8, 128)
+  @NewPassword()
   password: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))

@@ -25,8 +25,10 @@ export function Layout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Signed out only when the server confirmed it: a failed request leaves the session alive, so
+  // the page says so and offers another try instead of pretending.
   function signOut() {
-    logout.mutate(undefined, { onSettled: () => void navigate('/') });
+    logout.mutate(undefined, { onSuccess: () => void navigate('/') });
   }
 
   // Following a link or pressing Escape closes the menu. The menu collapses with display: none, so a
@@ -108,6 +110,16 @@ export function Layout() {
           </nav>
         </div>
       </header>
+      {logout.isError && (
+        <div className="container">
+          <p role="alert" className="error banner">
+            You are still signed in: {logout.error.message}.{' '}
+            <button type="button" className="link-button" onClick={signOut} disabled={logout.isPending}>
+              Try again
+            </button>
+          </p>
+        </div>
+      )}
       <main id="main" ref={main} className="container" tabIndex={-1}>
         <Outlet />
       </main>
