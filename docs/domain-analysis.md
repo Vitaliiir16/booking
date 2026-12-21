@@ -1,6 +1,6 @@
 # Domain analysis
 
-> Design document. It describes the planned system and is updated to match the implementation as modules are completed.
+> Domain analysis of the implemented system.
 
 ## Purpose
 Booking simulates an online service for a network of sports centres. Visitors browse halls, sections and trainers. Customers reserve a whole hall or a place in a section for a scheduled time, confirm the order with a simulated payment or a pass, collect loyalty points and receive in-app notifications. Administrators maintain the catalogue, schedule, passes, promotions and customer loyalty cards.
@@ -47,6 +47,7 @@ Booking simulates an online service for a network of sports centres. Visitors br
 11. Notifications are created inside the application for: confirmed booking, bonus points, reminder 24 hours before training, new section and promotion matching the customer's preferred sports.
 12. Administrators deactivate entities instead of deleting them, so history stays intact. Slots in one hall, or for one trainer, cannot overlap.
 13. Times are stored in UTC and shown in the Europe/Kyiv time zone.
+14. Beyond the assignment: registration shows a one-time recovery key (stored only as a hash). It resets a forgotten password; a signed-in customer can change the password or generate a new key. Sessions of the account end after a reset or a change. The key is not two-factor authentication.
 
 ## Main use cases
 | Use case | Actor |
@@ -65,5 +66,6 @@ Booking simulates an online service for a network of sports centres. Visitors br
 | Read notifications | Customer |
 | Manage centres, halls, trainers, sections, slots | Administrator |
 | Manage pass plans and promotions, publish announcements | Administrator |
-| Assign loyalty card tier, view bookings | Administrator |
+| Assign loyalty card tier, search customers, view bookings (read-only) | Administrator |
+| Reset a forgotten password with the recovery key; change password or key | Guest / Customer |
 | Send reminders, expire unpaid bookings | Scheduler |

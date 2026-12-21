@@ -17,10 +17,13 @@ rectangle "Booking system" {
   usecase "View hall, section,\ntrainer and schedule" as UC_Details
   usecase "Register" as UC_Register
   usecase "Sign in / sign out" as UC_SignIn
+  usecase "Reset password\nwith recovery key" as UC_Reset
 
   usecase "Edit profile,\nphoto, preferences" as UC_Profile
+  usecase "Change password\nor recovery key" as UC_Security
   usecase "Book hall or\nsection place" as UC_Book
   usecase "Check out booking" as UC_Checkout
+  usecase "See price and bonus\nfor my card" as UC_Quote
   usecase "Pay (simulated)" as UC_Pay
   usecase "Use pass" as UC_UsePass
   usecase "Cancel pending booking" as UC_Cancel
@@ -34,9 +37,11 @@ rectangle "Booking system" {
   usecase "Manage centres, halls,\ntrainers, sections" as UC_AdminCatalog
   usecase "Manage schedule slots" as UC_AdminSlots
   usecase "Manage pass plans" as UC_AdminPlans
-  usecase "Manage and publish\npromotions" as UC_AdminPromo
+  usecase "Manage and announce\npromotions" as UC_AdminPromo
+  usecase "Announce new section" as UC_AdminAnnounce
   usecase "Assign loyalty tier" as UC_AdminTier
-  usecase "View bookings" as UC_AdminBookings
+  usecase "Search customers" as UC_AdminUsers
+  usecase "View bookings (read-only)" as UC_AdminBookings
 
   usecase "Send training reminders" as UC_Remind
   usecase "Expire unpaid bookings" as UC_Expire
@@ -46,9 +51,11 @@ Guest --> UC_Browse
 Guest --> UC_Details
 Guest --> UC_Register
 Guest --> UC_SignIn
+Guest --> UC_Reset
 UC_Filter .> UC_Browse : <<extend>>
 
 Customer --> UC_Profile
+Customer --> UC_Security
 Customer --> UC_Book
 Customer --> UC_Checkout
 Customer --> UC_Cancel
@@ -58,6 +65,7 @@ Customer --> UC_Loyalty
 Customer --> UC_Offers
 Customer --> UC_Notifications
 
+UC_Quote .> UC_Checkout : <<extend>>
 UC_Pay .> UC_Checkout : <<extend>>
 UC_UsePass .> UC_Checkout : <<extend>>
 UC_Checkout ..> UC_Earn : <<include>>
@@ -68,6 +76,8 @@ Administrator --> UC_AdminCatalog
 Administrator --> UC_AdminSlots
 Administrator --> UC_AdminPlans
 Administrator --> UC_AdminPromo
+Administrator --> UC_AdminAnnounce
+Administrator --> UC_AdminUsers
 Administrator --> UC_AdminTier
 Administrator --> UC_AdminBookings
 
