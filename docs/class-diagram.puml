@@ -1,8 +1,35 @@
 @startuml class-diagram
-title Booking - Class Diagram (design)
+title Booking - Class Diagram
 skinparam classAttributeIconSize 0
 hide empty members
 left to right direction
+
+package "Users and accounts" {
+  class User {
+    id: uuid
+    email: string
+    passwordHash: string
+    credentialsVersion: int
+    role: Role
+    name: string
+    phone: string?
+    avatar: bytes?
+    preferredSports: Sport[]
+    loyaltyTier: LoyaltyTier
+  }
+  class SessionRow {
+    id: string
+    expiresAt: Date
+    lastActiveAt: Date
+  }
+  class AccountSecurityService {
+    createAccount(input)
+    resetPassword(dto, address)
+    changePassword(user, dto)
+    regenerateKey(user, dto)
+    keyStatus(user)
+  }
+}
 
 package "Catalog" {
   class SportsCenter {
@@ -41,20 +68,6 @@ package "Catalog" {
     capacity: int
     priceMinor: int
     active: boolean
-    isHallRental(): boolean
-  }
-}
-
-package "Users" {
-  class User {
-    id: uuid
-    email: string
-    passwordHash: string
-    role: Role
-    name: string
-    phone: string?
-    preferredSports: Sport[]
-    loyaltyTier: LoyaltyTier
   }
 }
 
@@ -67,26 +80,41 @@ package "Bookings" {
     funding: Funding?
     pointsAwarded: int?
     confirmedAt: Date?
-    confirm(price, funding, points)
-    cancel()
-    expire()
+    cancelledAt: Date?
+    confirm(now, terms)
+    cancel(now)
+    expire(now)
   }
-  interface BookingState {
-    confirm(booking, ...)
-    cancel(booking)
-    expire(booking)
+  interface BookingState <<State>> {
+    confirm(booking, now, terms)
+    cancel(booking, now)
+    expire(booking, now)
   }
   class PendingState
   class ConfirmedState
   class CancelledState
+  class ConfirmationTerms {
+    priceMinor: int
+    funding: Funding
+    membershipId: uuid?
+    pointsAwarded: int
+  }
   class BookingsService {
     create(userId, slotId)
     cancel(userId, bookingId)
-    expireStarted()
+    expirePending(now)
   }
-  class CheckoutFacade {
-    quote(userId, bookingId): Quote
+  class BookingExpiryJob <<scheduler>> {
+    run()
+  }
+  class CheckoutFacade <<Facade>> {
+    quote(userId, bookingId): QuoteDto
     checkout(userId, bookingId, request): CheckoutResult
+  }
+  class SlotBookingsService {
+    lockSlotWithParents(manager, slotId)
+    confirmedCount(slotId, manager)
+    freePlaces(slots)
   }
 }
 
@@ -98,12 +126,15 @@ package "Payments" {
     status: PaymentStatus
     providerRef: string
   }
-  interface PaymentGateway {
-    charge(request: PaymentRequest): PaymentResult
+  interface PaymentGateway <<port>> {
+    charge(request: ChargeRequest): PaymentResult
   }
-  class DemoPaymentAdapter
-  class DemoPaymentProcessor {
-    submitTransaction(amountCents, outcome): ProcessorResponse
+  class DemoPaymentAdapter <<Adapter>>
+  class DemoPaymentProcessor <<Adaptee>> {
+    process(request: ProcessorRequest): ProcessorResponse
+  }
+  class PaymentsService {
+    record(manager, input)
   }
 }
 
@@ -111,7 +142,7 @@ package "Memberships" {
   class MembershipPlan {
     id: uuid
     name: string
-    type: PlanType
+    type: MembershipType
     priceMinor: int
     validDays: int
     visitLimit: int?
@@ -125,25 +156,32 @@ package "Memberships" {
     remainingVisits: int?
     status: MembershipStatus
     pricePaidMinor: int
-    useVisit()
+    cancelledAt: Date?
   }
   class MembershipsService {
     purchase(userId, planId, ...)
-    findUsable(userId, at): Membership?
     cancel(userId, id)
+    lockPassForVisit(manager, userId, at)
+    consumeVisit(manager, pass)
   }
 }
 
 package "Loyalty" {
-  interface PricingStrategy {
-    price(slot, section): int
-    bonusPoints(): int
+  interface PricingStrategy <<Strategy>> {
+    tier: LoyaltyTier
+    bonusPoints: int
+    privilege: string
+    quote(slot): PriceQuote
   }
-  class StandardPricing
-  class PremiumPricing
-  class CorporatePricing
+  class StandardStrategy
+  class PremiumStrategy
+  class CorporateStrategy
   class PricingService {
-    strategyFor(tier): PricingStrategy
+    quote(tier, slot): PriceQuote
+  }
+  class LoyaltyService {
+    award(manager, input)
+    balance(userId)
   }
   class LoyaltyEntry {
     id: uuid
@@ -165,21 +203,28 @@ package "Promotions" {
   }
   class PromotionsService {
     publish(id)
-    offersFor(userId): Offer[]
+    listOffers(sports, now)
   }
 }
 
-package "Notifications" {
-  class DomainEventPublisher {
+package "Events and notifications" {
+  class DomainEventPublisher <<Observer subject>> {
     subscribe(type, subscriber)
+    unsubscribe(type, subscriber)
     publish(event, manager)
   }
-  interface DomainEventSubscriber {
+  interface EventSubscriber <<Observer>> {
     handle(event, manager)
   }
-  class NotificationSubscriber
-  class ReminderJob {
-    run()
+  class BookingConfirmedSubscriber
+  class BonusAwardedSubscriber
+  class ReminderDueSubscriber
+  class SectionPublishedSubscriber
+  class PromotionPublishedSubscriber
+  class NotificationsService {
+    notifyUser(manager, userId, input)
+    notifyCustomers(manager, ...)
+    markRead(userId, id)
   }
   class Notification {
     id: uuid
@@ -189,6 +234,9 @@ package "Notifications" {
     eventKey: string
     readAt: Date?
   }
+  class ReminderJob <<scheduler>> {
+    run()
+  }
 }
 
 SportsCenter "1" *-- "0..*" Hall
@@ -196,19 +244,22 @@ Hall "1" -- "0..*" Section
 Trainer "1" -- "0..*" Section
 Hall "1" -- "0..*" ScheduleSlot
 Section "0..1" -- "0..*" ScheduleSlot
+Trainer "0..1" -- "0..*" ScheduleSlot
 
+User "1" -- "0..*" SessionRow
 User "1" -- "0..*" Booking
 ScheduleSlot "1" -- "0..*" Booking
-Booking "1" o-- "1" BookingState : current
+Booking ..> BookingState : stateOf(status)
 BookingState <|.. PendingState
 BookingState <|.. ConfirmedState
 BookingState <|.. CancelledState
-Booking "0..*" -- "0..1" Membership : funded by
+Booking ..> ConfirmationTerms
+Booking "0..*" -- "0..1" Membership : paid by
 Booking "1" -- "0..*" Payment
 
 User "1" -- "0..*" Membership
 MembershipPlan "1" -- "0..*" Membership
-Membership "1" -- "0..*" Payment
+MembershipPlan "0..1" -- "0..*" Payment
 
 User "1" -- "0..*" LoyaltyEntry
 Booking "1" -- "0..1" LoyaltyEntry
@@ -217,23 +268,36 @@ User "1" -- "0..*" Notification
 PaymentGateway <|.. DemoPaymentAdapter
 DemoPaymentAdapter --> DemoPaymentProcessor : adapts
 
-PricingStrategy <|.. StandardPricing
-PricingStrategy <|.. PremiumPricing
-PricingStrategy <|.. CorporatePricing
-PricingService --> PricingStrategy
+PricingStrategy <|.. StandardStrategy
+PricingStrategy <|.. PremiumStrategy
+PricingStrategy <|.. CorporateStrategy
+PricingService --> PricingStrategy : strategyFor(tier)
 
-DomainEventSubscriber <|.. NotificationSubscriber
-DomainEventPublisher o-- "0..*" DomainEventSubscriber
-NotificationSubscriber ..> Notification : creates
+EventSubscriber <|.. BookingConfirmedSubscriber
+EventSubscriber <|.. BonusAwardedSubscriber
+EventSubscriber <|.. ReminderDueSubscriber
+EventSubscriber <|.. SectionPublishedSubscriber
+EventSubscriber <|.. PromotionPublishedSubscriber
+DomainEventPublisher o-- "0..*" EventSubscriber
+BookingConfirmedSubscriber --> NotificationsService
+BonusAwardedSubscriber --> NotificationsService
+ReminderDueSubscriber --> NotificationsService
+SectionPublishedSubscriber --> NotificationsService
+PromotionPublishedSubscriber --> NotificationsService
+NotificationsService ..> Notification : creates
 ReminderJob --> DomainEventPublisher
-ReminderJob --> BookingsService
+BookingExpiryJob --> BookingsService
 
 CheckoutFacade --> PricingService
 CheckoutFacade --> MembershipsService
 CheckoutFacade --> PaymentGateway
+CheckoutFacade --> PaymentsService
+CheckoutFacade --> LoyaltyService
+CheckoutFacade --> SlotBookingsService
 CheckoutFacade --> Booking
 CheckoutFacade --> DomainEventPublisher
 MembershipsService --> PaymentGateway
 PromotionsService --> Promotion
 PromotionsService --> DomainEventPublisher
+AccountSecurityService --> User
 @enduml
